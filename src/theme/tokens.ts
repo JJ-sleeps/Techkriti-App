@@ -16,6 +16,8 @@ export const palette = {
     /** Liquid-glass fallback tint (Android/web) and its light edge. */
     glassFill: 'rgba(38,38,42,0.55)',
     glassEdge: 'rgba(255,255,255,0.16)',
+    /** Frosted content panels over the ambient backdrop. */
+    glassPanel: 'rgba(255,255,255,0.055)',
     /** Kept for API compatibility: maps to dim grey. */
     accent2: '#D0D0D2',
     /** The one signal colour: live, now, changed, unread. */
@@ -38,6 +40,7 @@ export const palette = {
     accent: '#0F0F10',
     glassFill: 'rgba(255,255,255,0.62)',
     glassEdge: 'rgba(255,255,255,0.9)',
+    glassPanel: 'rgba(255,255,255,0.55)',
     accent2: '#2E2E31',
     signal: '#E8490F',
     success: '#1F8A57',

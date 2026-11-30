@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { EmergencyBanner } from '@/components/EmergencyBanner';
 import { resultTitle } from '@/components/ResultsView';
 import { SlotRow, StatusBadge } from '@/components/SlotRow';
-import { Button, GlowCard, haptic, Icon, Row, Screen, ScreenHeader, SectionHeader, T, type IconName } from '@/components/ui';
+import { Button, Glass, GlowCard, haptic, Icon, PANEL_RADIUS, Row, Screen, ScreenHeader, SectionHeader, T, type IconName } from '@/components/ui';
 import { pois, useLiveSlots, venueName } from '@/data';
 import { festDayOf, istTime, relative } from '@/lib/clock';
 import { useMyLocation, walkTo } from '@/lib/location';
@@ -166,14 +166,18 @@ function Tile({ icon, title, sub, onPress }: { icon: IconName; title: string; su
         haptic();
         onPress();
       }}
-      style={({ pressed }) => [styles.tile, { borderColor: c.border, backgroundColor: pressed ? c.surfaceHi : c.surface }]}>
-      <Icon name={icon} size={20} color={c.text} />
-      <View>
-        <T v="title">{title}</T>
-        <T v="mono" dim style={{ fontSize: 11 }}>
-          {sub}
-        </T>
-      </View>
+      style={styles.tileWrap}>
+      {({ pressed }) => (
+        <Glass lite strong={pressed} radius={PANEL_RADIUS} style={styles.tile}>
+          <Icon name={icon} size={20} color={c.text} />
+          <View>
+            <T v="title">{title}</T>
+            <T v="mono" dim style={{ fontSize: 11 }}>
+              {sub}
+            </T>
+          </View>
+        </Glass>
+      )}
     </Pressable>
   );
 }
@@ -254,14 +258,7 @@ function LatestResults() {
 const styles = StyleSheet.create({
   sos: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 36, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 92,
-    padding: space.md + 2,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: 'space-between',
-  },
+  tileWrap: { flexGrow: 1, flexBasis: '45%' },
+  tile: { minHeight: 96, padding: space.md + 2, justifyContent: 'space-between' },
   listRow: { paddingVertical: space.md + 2, gap: 3, borderBottomWidth: StyleSheet.hairlineWidth },
 });

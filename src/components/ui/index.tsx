@@ -20,6 +20,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font, radius, space, useTheme } from '@/theme';
 
+import { AppBackdrop } from './backdrop';
+import { Glass } from './glass';
+
+export * from './backdrop';
 export * from './signal';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -89,19 +93,28 @@ export function Screen({
     paddingBottom: (tabBar ? 120 : space.xl) + insets.bottom,
     gap: space.xl,
   };
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
+  if (!scroll)
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <AppBackdrop />
+        <View style={[{ flex: 1 }, pad]}>{children}</View>
+      </View>
+    );
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={[pad, styles.maxWidth]}
-      refreshControl={refreshControl}
-      showsVerticalScrollIndicator={false}>
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <AppBackdrop />
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[pad, styles.maxWidth]}
+        refreshControl={refreshControl}
+        showsVerticalScrollIndicator={false}>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
-/** Flat bordered box. Use to group things; prefer plain lists with dividers otherwise. */
+/** Frosted-glass panel over the ambient backdrop. Use to group things; plain lists otherwise. */
 export function Card({
   children,
   style,
@@ -114,27 +127,30 @@ export function Card({
   /** border colour override (state only: signal / danger) */
   accent?: string;
 }) {
-  const { c } = useTheme();
-  const base: ViewStyle = {
-    backgroundColor: c.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: accent ?? c.border,
-    padding: space.lg,
-    gap: space.sm,
-  };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  const inner: ViewStyle = { padding: space.lg, gap: space.sm };
+  const edge = accent ? { borderWidth: 1, borderColor: accent } : null;
+  if (!onPress)
+    return (
+      <Glass lite radius={PANEL_RADIUS} style={[inner, edge, style]}>
+        {children}
+      </Glass>
+    );
   return (
     <Pressable
       onPress={() => {
         haptic();
         onPress();
-      }}
-      style={({ pressed }) => [base, pressed && { backgroundColor: c.surfaceHi }, style]}>
-      {children}
+      }}>
+      {({ pressed }) => (
+        <Glass lite strong={pressed} radius={PANEL_RADIUS} style={[inner, edge, style]}>
+          {children}
+        </Glass>
+      )}
     </Pressable>
   );
 }
+
+export const PANEL_RADIUS = 18;
 
 export function Row({ children, gap = space.sm, style }: { children: ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
@@ -283,3 +299,4 @@ const styles = StyleSheet.create({
   },
   btn: { borderRadius: radius.sm, minHeight: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
 });
+export * from './glass';

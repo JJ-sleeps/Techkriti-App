@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResultsView } from '@/components/ResultsView';
 import { SlotRow } from '@/components/SlotRow';
-import { Badge, Button, Card, Chip, Empty, Glass, Icon, Row, SectionHeader, T } from '@/components/ui';
+import { AppBackdrop, Badge, Button, Card, Chip, Empty, Glass, Icon, Row, SectionHeader, T } from '@/components/ui';
 import { catalogFor, useLiveSlots } from '@/data';
 import { eventIdFor, friendlyError, TEAM_CODE_RE } from '@/lib/registrations';
 import { backend } from '@/services/backend';
@@ -35,7 +35,9 @@ export default function CompetitionDetail() {
   const rounds = slots.filter((s) => s.eventId === item.id);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <AppBackdrop />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}>
       <View style={[styles.hero, { paddingTop: insets.top + space.md, borderBottomColor: c.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/competitions'))} hitSlop={12} accessibilityLabel="Back" style={{ alignSelf: 'flex-start', marginBottom: space.sm }}>
           <Glass radius={20} interactive style={styles.back}>
@@ -110,6 +112,7 @@ export default function CompetitionDetail() {
         )}
       </View>
     </ScrollView>
+    </View>
   );
 }
 

@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Glass, Icon, Row, StatusPill, T } from '@/components/ui';
+import { AppBackdrop, Button, Glass, Icon, Row, StatusPill, T } from '@/components/ui';
 import { FEST_DAYS } from '@/lib/clock';
 import { backend } from '@/services/backend';
 import { passVerified, useSession } from '@/store/session';
@@ -27,6 +27,7 @@ export default function Pass() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }}>
+      <AppBackdrop />
       <Row style={{ paddingHorizontal: space.lg, justifyContent: 'space-between' }}>
         <T v="eyebrow" mute>
           Show this at the gate

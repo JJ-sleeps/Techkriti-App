@@ -32,6 +32,7 @@ Hierarchy comes from **type size, weight, spacing and hairlines**. Colour is a *
 ## Rev 3 additions (user feedback, 30 Nov 2026)
 - **Text contrast up.** Washed-out mid-grey secondary text also reads as generic AI UI. Primary text is near-white; "dim" is a light grey (`#D0D0D2`); "mute" only for timestamps/tertiary.
 - **Liquid glass for floating chrome only** (reference: WhatsApp's iOS 26 tab bar). Tab bar = floating glass capsule with a glass "lens" that slides to the selected tab. Also glass: map search/filters/place sheet, back/close buttons on full-bleed screens. **Never** on content cards.
+- **Glassy background (user request):** every screen sits on `AppBackdrop` (`ui/backdrop.tsx`): near-black with three soft, static, neutral light blooms (white + a hint of slate; warm-grey in light mode). Content cards, home tiles and the "next for you" panel are **frosted glass panels** (`Glass lite`: translucent fill + light edge + top sheen, no live blur → cheap enough for every card). Live blur stays reserved for floating chrome. The Pass ticket stays solid for scan contrast.
 - Implementation: `expo-glass-effect` `GlassView` (native Liquid Glass, iOS 26+); fallback on Android/web/older iOS = `expo-blur` + translucent fill + hairline light edge + top specular sheen. Component: `src/components/ui/glass.tsx`.
 
 ## Sources

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Icon, Row, T, type IconName } from '@/components/ui';
+import { AppBackdrop, Button, Icon, Row, T, type IconName } from '@/components/ui';
 import { friendlyError } from '@/lib/registrations';
 import { backend } from '@/services/backend';
 import { usePrefs } from '@/store/prefs';
@@ -41,6 +41,7 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, paddingHorizontal: space.xl }}>
+      <AppBackdrop />
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="label" mute>
           Techkriti’27 — IIT Kanpur

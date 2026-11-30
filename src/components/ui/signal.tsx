@@ -2,7 +2,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { font, radius, space, useTheme } from '@/theme';
+import { font, space, useTheme } from '@/theme';
+import { Glass } from './glass';
 
 /** Small mono label + big title + optional right action. */
 export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
@@ -27,12 +28,21 @@ export function ScreenHeader({ eyebrow, title, right }: { eyebrow?: string; titl
  * (Name kept from the previous design so call sites stay readable.)
  */
 export function GlowCard({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; colors?: unknown }) {
-  const { c } = useTheme();
-  const base: ViewStyle = { borderWidth: 1, borderColor: c.textMute, borderRadius: radius.md, padding: space.lg + 2, gap: space.sm, backgroundColor: c.surface };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  // The emphasised panel: brighter frosted glass.
+  const base: ViewStyle = { padding: space.lg + 2, gap: space.sm };
+  if (!onPress)
+    return (
+      <Glass lite strong radius={22} style={[base, style]}>
+        {children}
+      </Glass>
+    );
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { backgroundColor: c.surfaceHi }, style]}>
-      {children}
+    <Pressable onPress={onPress}>
+      {({ pressed }) => (
+        <Glass lite strong radius={22} style={[base, pressed && { opacity: 0.85 }, style]}>
+          {children}
+        </Glass>
+      )}
     </Pressable>
   );
 }
@@ -58,4 +68,4 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3 },
 });
-export * from './glass';
+

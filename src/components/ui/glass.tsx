@@ -18,6 +18,7 @@ export function Glass({
   radius = 28,
   interactive,
   strong,
+  lite,
 }: {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -26,10 +27,12 @@ export function Glass({
   interactive?: boolean;
   /** brighter glass, e.g. the selected-tab lens */
   strong?: boolean;
+  /** Content panels: frosted look without a live blur (cheap; the backdrop is static). */
+  lite?: boolean;
 }) {
   const { c, dark } = useTheme();
 
-  if (nativeGlass) {
+  if (nativeGlass && !lite) {
     return (
       <GlassView
         glassEffectStyle={strong ? 'clear' : 'regular'}
@@ -43,17 +46,27 @@ export function Glass({
 
   return (
     <View style={[{ borderRadius: radius, overflow: 'hidden' }, style]}>
-      <BlurView
-        intensity={strong ? 30 : 50}
-        tint={dark ? 'dark' : 'light'}
-        blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
-        style={StyleSheet.absoluteFill}
-      />
+      {!lite && (
+        <BlurView
+          intensity={strong ? 30 : 50}
+          tint={dark ? 'dark' : 'light'}
+          blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <View
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: strong ? (dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.55)') : c.glassFill },
+          {
+            backgroundColor: strong
+              ? dark
+                ? 'rgba(255,255,255,0.12)'
+                : 'rgba(255,255,255,0.55)'
+              : lite
+                ? c.glassPanel
+                : c.glassFill,
+          },
         ]}
       />
       {/* specular sheen along the top edge */}
