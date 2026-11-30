@@ -8,7 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic, Icon, T, type IconName } from '@/components/ui';
 import { gradient, radius, useTheme } from '@/theme';
 
-const ICONS: Record<string, [IconName, IconName, string]> = {
+export type TabIcons = Record<string, [IconName, IconName, string]>;
+
+const ICONS: TabIcons = {
   index: ['home-outline', 'home', 'Home'],
   schedule: ['calendar-outline', 'calendar', 'Schedule'],
   competitions: ['trophy-outline', 'trophy', 'Compete'],
@@ -16,14 +18,27 @@ const ICONS: Record<string, [IconName, IconName, string]> = {
   profile: ['person-circle-outline', 'person-circle', 'Me'],
 };
 
-/** Floating pill tab bar with blur + the always-one-tap-away Pass button. */
-export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+/** Participant tab bar: floating pill + the always-one-tap-away Pass button. */
+export function TabBar(props: BottomTabBarProps) {
+  return <PillTabBar {...props} icons={ICONS} showPass />;
+}
+
+/** Floating pill tab bar with blur. Admin mode passes its own icons + red accent. */
+export function PillTabBar({
+  state,
+  navigateToTab,
+  icons,
+  accent,
+  showPass,
+}: BottomTabBarProps & { icons: TabIcons; accent?: string; showPass?: boolean }) {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, 12);
+  const tint = accent ?? c.accent;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
+      {showPass && (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Open Festival Pass"
@@ -36,15 +51,16 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           <Icon name="qr-code" size={24} color="#fff" />
         </LinearGradient>
       </Pressable>
+      )}
 
-      <View style={[styles.bar, { borderColor: c.border }]}>
+      <View style={[styles.bar, { borderColor: accent ?? c.border }]}>
         <BlurView
           intensity={Platform.OS === 'android' ? 0 : 60}
           tint={dark ? 'dark' : 'light'}
           style={[StyleSheet.absoluteFill, { backgroundColor: Platform.OS === 'android' ? c.surface + 'F2' : c.surface + '99' }]}
         />
         {state.routes.map((route, i) => {
-          const meta = ICONS[route.name];
+          const meta = icons[route.name];
           if (!meta) return null;
           const focused = state.index === i;
           return (
@@ -58,7 +74,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                 navigateToTab(route.key);
               }}
               style={styles.item}>
-              <Icon name={focused ? meta[1] : meta[0]} size={22} color={focused ? c.accent : c.textMute} />
+              <Icon name={focused ? meta[1] : meta[0]} size={22} color={focused ? tint : c.textMute} />
               <T v="label" color={focused ? c.text : c.textMute} style={{ fontSize: 10, letterSpacing: 0.3, textTransform: 'none' }}>
                 {meta[2]}
               </T>

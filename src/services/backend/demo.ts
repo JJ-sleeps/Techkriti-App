@@ -6,7 +6,11 @@ import { now } from '@/lib/clock';
 import { countsAsEntry, makeTeamCode, makeTkId, normalizePhone, registrationId } from '@/lib/registrations';
 import type {
   Announcement,
+  AppConfig,
+  AuditEntry,
   AuthUser,
+  PassLookup,
+  StaffRole,
   Crowd,
   NewProfileInput,
   Payment,
@@ -70,7 +74,27 @@ const db = {
     'd2-ai-summit': { status: 'venue_changed', newVenueId: 'lhc' },
   } as Record<string, SlotLive>,
   crowd: { 'food-sac': 'red', 'food-canteen': 'green', 'food-stalls': 'yellow' } as Record<string, Crowd>,
+  config: { emergencyBanner: null, features: { quest: false, wrapped: false } } as AppConfig,
+  audit: [] as AuditEntry[],
+  checkins: new Set<string>(),
+  // Fake participants for the scanner (derived passIndex in production).
+  passIndex: new Map<string, PassLookup>([
+    ['TK27-DEMO01', { uid: 'p1', tkId: 'TK27-DEMO01', name: 'Aarav Sharma', verified: true }],
+    ['TK27-DEMO02', { uid: 'p2', tkId: 'TK27-DEMO02', name: 'Diya Patel', verified: false }],
+  ]),
 };
+
+// Demo organiser accounts (local demo only; production uses siteAdminLogin).
+const DEMO_STAFF: Record<string, StaffRole> = { superadmin: 'superadmin', admin: 'admin', volunteer: 'volunteer' };
+const DEMO_STAFF_PASSWORD = 'demo';
+
+function audit(action: string, target: string) {
+  db.audit.unshift({ id: String(db.audit.length + 1), who: db.user?.email ?? '?', action, target, at: now() });
+}
+function requireRole(...roles: StaffRole[]) {
+  const role = db.user?.role;
+  if (!role || (!roles.includes(role) && role !== 'superadmin')) throw err('permission-denied');
+}
 
 function addRegistration(me: UserProfile, eventId: string, teamId: string | null, passVerified: boolean) {
   const id = registrationId(me.uid, eventId);
@@ -160,4 +184,81 @@ export const demo: Backend = {
     ),
   watchScheduleLive: (cb) => watch(() => db.live, cb),
   watchCrowd: (cb) => watch(() => db.crowd, cb),
+  watchConfig: (cb) => watch(() => db.config, cb),
+  async savePushToken() {
+    // demo: nothing to subscribe
+  },
+
+  async adminLogin(username, password) {
+    await delay();
+    const role = DEMO_STAFF[username.trim().toLowerCase()];
+    if (!role || password !== DEMO_STAFF_PASSWORD) throw err('permission-denied', 'Wrong username or password.');
+    db.user = { uid: `staff-${role}`, email: `${role}@techkriti.org`, name: `Demo ${role}`, role };
+    emit();
+  },
+  async postAnnouncement(a) {
+    requireRole('admin');
+    await delay();
+    const id = `a${Date.now()}`;
+    db.announcements = [{ id, title: a.title, body: a.body, type: a.type, pinned: a.pinned, link: a.link, createdAt: now() }, ...db.announcements];
+    audit(a.pushTopic ? `announce + push (${a.pushTopic})` : 'announce', a.title);
+    emit();
+  },
+  async deleteAnnouncement(id) {
+    requireRole('admin');
+    const a = db.announcements.find((x) => x.id === id);
+    db.announcements = db.announcements.filter((x) => x.id !== id);
+    audit('delete announcement', a?.title ?? id);
+    emit();
+  },
+  async setSlotLive(slotId, live) {
+    requireRole('admin');
+    const next = { ...db.live };
+    if (live) next[slotId] = live;
+    else delete next[slotId];
+    db.live = next;
+    audit(`schedule ${live ? live.status + (live.delayMin ? ` +${live.delayMin}m` : '') : 'reset'}`, slotId);
+    emit();
+  },
+  async setCrowd(poiId, crowd) {
+    requireRole('admin', 'volunteer');
+    db.crowd = { ...db.crowd, [poiId]: crowd };
+    audit(`crowd ${crowd}`, poiId);
+    emit();
+  },
+  async setEmergencyBanner(text) {
+    requireRole('admin');
+    db.config = { ...db.config, emergencyBanner: text };
+    audit(text ? 'emergency banner on' : 'emergency banner off', text ?? '');
+    emit();
+  },
+  async lookupPass(tkId) {
+    requireRole('admin', 'volunteer');
+    await delay(150);
+    const k = tkId.trim().toUpperCase();
+    const fromIndex = db.passIndex.get(k);
+    if (fromIndex) return fromIndex;
+    const p = [...db.profiles.values()].find((x) => x.tkId === k);
+    return p ? { uid: p.uid, tkId: p.tkId, name: p.name, verified: db.payments.get(p.uid)?.status === 'verified' } : null;
+  },
+  async checkin(tkId, gate) {
+    const pass = await demo.lookupPass(tkId);
+    if (!pass) return { status: 'ok', pass: null };
+    const key = `${pass.tkId}|${gate}|${new Date(now()).toDateString()}`;
+    if (db.checkins.has(key)) return { status: 'duplicate', pass };
+    db.checkins.add(key);
+    audit(`check-in @ ${gate}`, pass.tkId);
+    emit();
+    return { status: 'ok', pass };
+  },
+  async getStats() {
+    await delay(200);
+    return {
+      users: db.profiles.size + 12840,
+      registrations: db.registrations.size + 4312,
+      verifiedPasses: 3876,
+      checkinsToday: db.checkins.size + 1904,
+    };
+  },
+  watchAudit: (cb) => watch(() => db.audit.slice(0, 50), cb),
 };

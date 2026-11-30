@@ -1,11 +1,13 @@
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname, useSegments, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+import { usePushRegistration } from '@/lib/push';
+import { useReminderSync } from '@/lib/reminders';
 import { usePrefs } from '@/store/prefs';
 import { useBackendSync, useSession } from '@/store/session';
 import { AppThemeProvider, useTheme } from '@/theme';
@@ -21,6 +23,8 @@ export default function RootLayout() {
     SpaceGrotesk_700Bold,
   });
   useBackendSync();
+  useReminderSync();
+  usePushRegistration();
 
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
@@ -49,6 +53,7 @@ function Navigation() {
         <Stack.Screen name="pass" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="competition/[id]" />
         <Stack.Screen name="help" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="admin" options={{ animation: 'fade' }} />
       </Stack>
     </ThemeProvider>
   );
@@ -62,12 +67,28 @@ function useAuthGate() {
   const authReady = useSession((s) => s.authReady);
   const user = useSession((s) => s.user);
   const profile = useSession((s) => s.profile);
+  const pathname = usePathname();
+  const returnTo = useRef<string | null>(null);
 
   useEffect(() => {
     if (!hydrated || !authReady) return;
     const at = segments[0] as string | undefined;
-    if (!user && !introSeen && at !== 'welcome') router.replace('/welcome');
-    else if (user && profile === null && at !== 'onboarding') router.replace('/onboarding');
-    else if (user && profile && (at === 'welcome' || at === 'onboarding')) router.replace('/');
-  }, [hydrated, authReady, user, profile, introSeen, segments]);
+    // Organiser accounts are not participants: no onboarding, they live in /admin.
+    if (user?.role) {
+      // admin/(tabs)/index serves "/admin" (typed routes list it as /admin/index).
+      if (at !== 'admin' || (segments as string[])[1] === 'login') router.replace('/admin' as Href);
+      return;
+    }
+    if (at === 'admin' && (segments as string[])[1] !== 'login') router.replace('/');
+    else if (!user && !introSeen && at !== 'welcome' && at !== 'admin') router.replace('/welcome');
+    else if (user && profile === null && at !== 'onboarding') {
+      // Come back here after the form (e.g. the competition they tapped Register on).
+      if (at !== 'welcome') returnTo.current = pathname;
+      router.replace('/onboarding');
+    } else if (user && profile && (at === 'welcome' || at === 'onboarding')) {
+      const back = returnTo.current;
+      returnTo.current = null;
+      router.replace((back ?? '/') as Href);
+    }
+  }, [hydrated, authReady, user, profile, introSeen, segments]); // eslint-disable-line react-hooks/exhaustive-deps -- pathname read only when redirecting
 }

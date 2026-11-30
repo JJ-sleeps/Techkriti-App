@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { EmergencyBanner } from '@/components/EmergencyBanner';
 import { SlotRow } from '@/components/SlotRow';
 import { Card, Chip, Empty, Icon, Row, Screen, T } from '@/components/ui';
 import { useLiveSlots } from '@/data';
@@ -47,6 +48,7 @@ export default function Schedule() {
   return (
     <Screen>
       <T v="h1">Schedule</T>
+      <EmergencyBanner />
 
       <Row gap={space.sm}>
         {FEST_DAYS.map((d, i) => {

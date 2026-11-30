@@ -18,6 +18,9 @@ These override anything below that disagrees.
 
 ### Build status
 - Day 1 scaffold done: Expo SDK 58, Expo Router (`src/app`), theme tokens, 5 tabs + floating Pass button, Schedule (day tabs, filters, star, clash detection), Competitions (list + detail + register UI), Map (native map / web list), Profile, Pass (QR + max brightness), Help/SOS, demo backend, `registrations.ts` port written from the rules schema.
+- Session 2 done: smart "leave now" reminders (on-device, location-aware walk time), FCM topic registration (all / dayN / event_<key>), emergency banner from `config/app`, `eas.json` (dev / preview / production channels), **admin side** (organiser login, Live stats + audit log + emergency banner, Announce with push topic + 10-s undo, Schedule live/delay/venue/cancel editor, Food crowd meter, QR scanner with manual entry + duplicate/unverified/offline states, volunteer role limited to Scan + Food), and server files to merge: `firebase/firestore.app.rules`, `firebase/functions/app.js` (sendPush with 10-min global limit, setRole, issuePassToken, checkinScan, passIndex sync, onScheduleChange, onFcmTokenWrite).
+- Next (no blockers): Results/brackets (admin + participant), Catalog editor, Team (setRole) screen, Quest + Wrapped (P1, behind flags), pass QR fetching `issuePassToken`, offline scan queue UI, rules unit tests, widget.
+- What only the user can do is tracked in `../NEEDS-YOU.txt`.
 - **Needs the website repo** to finish: replace `src/data/catalog.json` with output of the website's catalog script, and diff `src/lib/registrations.ts` against the real `src/lib/registrations.ts` (tkId format, eventId keys, error messages).
 
 > **Timeline:** 2 weeks build → store submission → live for the 4 fest days

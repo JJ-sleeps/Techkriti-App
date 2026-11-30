@@ -148,6 +148,16 @@ export default function Profile() {
         </Row>
       </Card>
 
+      <Card onPress={() => router.push('/admin/login')}>
+        <Row>
+          <Icon name="shield-checkmark-outline" color={c.admin} />
+          <T v="title" style={{ flex: 1 }}>
+            Organiser login
+          </T>
+          <Icon name="chevron-forward" color={c.textMute} />
+        </Row>
+      </Card>
+
       {user && <Button label="Sign out" kind="ghost" icon="log-out-outline" onPress={() => backend.signOut()} />}
       <T v="caption" mute center>
         Backend: {backend.kind}

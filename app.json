@@ -43,6 +43,8 @@
       ],
       "expo-font",
       "expo-web-browser",
+      ["expo-camera", { "cameraPermission": "Organisers scan Festival Pass QR codes at gates and venues.", "recordAudioAndroid": false }],
+      "expo-notifications",
       [
         "expo-location",
         { "locationWhenInUsePermission": "Shows how far you are from your next event and gives walking directions." }

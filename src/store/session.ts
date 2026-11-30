@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { backend } from '@/services/backend';
-import type { Announcement, AuthUser, Crowd, Payment, Registration, SlotLive, UserProfile } from '@/types';
+import type { Announcement, AppConfig, AuthUser, Crowd, Payment, Registration, SlotLive, UserProfile } from '@/types';
 
 type Session = {
   authReady: boolean;
@@ -16,6 +16,7 @@ type Session = {
   announcements: Announcement[];
   live: Record<string, SlotLive>;
   crowd: Record<string, Crowd>;
+  config: AppConfig;
 };
 
 // Persisted so a cold start with no network still shows the last known state.
@@ -31,6 +32,7 @@ export const useSession = create<Session>()(
         announcements: [],
         live: {},
         crowd: {},
+        config: { features: {} },
       }) as Session,
     {
       name: 'tk27-session',
@@ -41,6 +43,8 @@ export const useSession = create<Session>()(
 );
 
 export const passVerified = (s: Session) => s.payment?.status === 'verified';
+export const isStaff = (s: Session) => !!s.user?.role;
+export const isAdmin = (s: Session) => s.user?.role === 'admin' || s.user?.role === 'superadmin';
 
 /** Wire backend listeners into the store. Mount once at the root. */
 export function useBackendSync() {
@@ -58,6 +62,7 @@ export function useBackendSync() {
       backend.watchAnnouncements((announcements) => set({ announcements })),
       backend.watchScheduleLive((live) => set({ live })),
       backend.watchCrowd((crowd) => set({ crowd })),
+      backend.watchConfig((config) => set({ config })),
     ];
     return () => subs.forEach((u) => u());
   }, []);

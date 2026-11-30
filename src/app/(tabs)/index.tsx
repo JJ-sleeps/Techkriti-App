@@ -1,13 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { EmergencyBanner } from '@/components/EmergencyBanner';
 import { SlotRow, StatusBadge } from '@/components/SlotRow';
 import { Badge, Button, Card, Icon, Row, Screen, SectionHeader, T, type IconName } from '@/components/ui';
-import { poiById, useLiveSlots, venueName } from '@/data';
+import { useLiveSlots, venueName } from '@/data';
 import { festDayOf, istTime, relative } from '@/lib/clock';
-import { walkMinutes } from '@/lib/schedule';
+import { useMyLocation, walkTo } from '@/lib/location';
 import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
 import { font, gradient, radius, space, useTheme } from '@/theme';
@@ -44,6 +45,8 @@ export default function Home() {
           </View>
         </Pressable>
       </Row>
+
+      <EmergencyBanner />
 
       {/* My next event (the hero) */}
       {myNext ? <MyNextCard slotId={myNext.id} /> : <HeroCard />}
@@ -102,12 +105,10 @@ export default function Home() {
 function MyNextCard({ slotId }: { slotId: string }) {
   const { c } = useTheme();
   const { slots, now } = useLiveSlots();
+  const me = useMyLocation(Platform.OS !== 'web');
   const slot = slots.find((s) => s.id === slotId);
   if (!slot) return null;
-  const venue = poiById.get(slot.venue);
-  const helpDesk = poiById.get('help-main');
-  // TODO(Day 8): use the user's live location (expo-location) instead of the help desk as origin.
-  const walk = venue && helpDesk ? walkMinutes(helpDesk, venue) : null;
+  const walk = walkTo(slot.venue, me);
   const minsAway = Math.round((slot.startMs - now) / 60_000);
   const leaveNow = walk !== null && minsAway > 0 && minsAway <= walk + 5;
 

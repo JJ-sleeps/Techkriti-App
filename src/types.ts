@@ -39,7 +39,15 @@ export type ScheduleSlot = {
 };
 
 /** Live overrides written by admins to `schedule/_live` (one doc → one read per update). */
-export type SlotLive = { status: SlotStatus; delayMin?: number; newVenueId?: string };
+export type SlotLive = {
+  status: SlotStatus;
+  delayMin?: number;
+  newVenueId?: string;
+  // Context for the onScheduleChange push (server has no copy of the bundled schedule).
+  title?: string;
+  eventKey?: string;
+  day?: number;
+};
 
 export type PoiType =
   | 'venue'
@@ -79,7 +87,26 @@ export type Announcement = {
   link?: string;
 };
 
-export type AuthUser = { uid: string; email: string; name: string; photoURL?: string };
+export type StaffRole = 'superadmin' | 'admin' | 'volunteer';
+
+/** `role` comes from custom claims (admin: true / volunteer: true / superadmin: true). */
+export type AuthUser = { uid: string; email: string; name: string; photoURL?: string; role?: StaffRole };
+
+/** `config/app` doc: kill switches + emergency banner, realtime (Rev 2 §6). */
+export type AppConfig = {
+  emergencyBanner?: string | null;
+  homeBanner?: string | null;
+  minVersion?: string | null;
+  features: Record<string, boolean>;
+};
+
+export type PassLookup = { uid: string; tkId: string; name: string; verified: boolean };
+
+export type CheckinResult = { status: 'ok' | 'duplicate' | 'queued'; pass: PassLookup | null };
+
+export type AdminStats = { users: number; registrations: number; verifiedPasses: number; checkinsToday: number };
+
+export type AuditEntry = { id: string; who: string; action: string; target: string; at: number };
 
 export type UserProfile = {
   uid: string;

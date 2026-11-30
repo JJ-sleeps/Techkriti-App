@@ -5,15 +5,20 @@
 import { getApp } from '@react-native-firebase/app';
 import {
   getAuth,
+  getIdTokenResult,
   GoogleAuthProvider,
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInWithCredential,
+  signInWithCustomToken,
   signOut as fbSignOut,
 } from '@react-native-firebase/auth';
 import {
   arrayUnion,
   collection,
+  deleteField,
   doc,
+  getCountFromServer,
+  getDoc,
   getFirestore,
   increment,
   limit,
@@ -26,16 +31,31 @@ import {
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
+import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { Platform } from 'react-native';
 
 import { countsAsEntry, makeTeamCode, makeTkId, normalizePhone, registrationId } from '@/lib/registrations';
-import type { Announcement, Crowd, Payment, Registration, SlotLive, Team, UserProfile } from '@/types';
+import type {
+  Announcement,
+  AppConfig,
+  AuditEntry,
+  Crowd,
+  PassLookup,
+  Payment,
+  Registration,
+  SlotLive,
+  StaffRole,
+  Team,
+  UserProfile,
+} from '@/types';
 import { COL } from '../collections';
 import type { Backend } from './types';
 
 const DB_ID = process.env.EXPO_PUBLIC_FIREBASE_DATABASE_ID ?? 'techkriti27';
 const db = getFirestore(getApp(), DB_ID);
 const auth = getAuth();
+const fns = getFunctions(getApp(), 'asia-south1');
 
 GoogleSignin.configure({ webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID });
 
@@ -56,10 +76,19 @@ function regFields(me: UserProfile, eventId: string, teamId: string | null, pass
 export const firebaseBackend: Backend = {
   kind: 'firebase',
 
+  // onIdTokenChanged (not onAuthStateChanged) so role claims refresh after admin login.
   onAuth: (cb) =>
-    onAuthStateChanged(auth, (u) =>
-      cb(u ? { uid: u.uid, email: (u.email ?? '').toLowerCase(), name: u.displayName ?? '', photoURL: u.photoURL ?? undefined } : null),
-    ),
+    onIdTokenChanged(auth, async (u) => {
+      if (!u) return cb(null);
+      let role: StaffRole | undefined;
+      try {
+        const { claims } = await getIdTokenResult(u);
+        role = claims.superadmin ? 'superadmin' : claims.admin ? 'admin' : claims.volunteer ? 'volunteer' : undefined;
+      } catch {
+        // offline cold start: claims unknown → treat as participant until the token refreshes
+      }
+      cb({ uid: u.uid, email: (u.email ?? '').toLowerCase(), name: u.displayName ?? '', photoURL: u.photoURL ?? undefined, role });
+    }),
 
   async signInWithGoogle() {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -168,4 +197,125 @@ export const firebaseBackend: Backend = {
       });
       cb(m);
     }),
+
+  watchConfig: (cb) =>
+    onSnapshot(doc(db, COL.config, 'app'), (s) => cb({ features: {}, ...((s.exists() && s.data()) || {}) } as AppConfig)),
+
+  async savePushToken(token, topics, uid) {
+    // Keyed by token so guests get "all" pushes too; onFcmTokenWrite syncs topic subscriptions.
+    await setDoc(doc(db, COL.fcmTokens, token), { uid, topics, platform: Platform.OS, updatedAt: serverTimestamp() });
+  },
+
+  // ── staff ──────────────────────────────────────────────────────
+  async adminLogin(username, password) {
+    // TODO(website repo): confirm siteAdminLogin's request/response shape.
+    const call = httpsCallable<{ username: string; password: string }, { token: string }>(fns, 'siteAdminLogin');
+    const { data } = await call({ username: username.trim(), password });
+    await signInWithCustomToken(auth, data.token);
+  },
+
+  async postAnnouncement(a) {
+    const b = writeBatch(db);
+    const ref = doc(collection(db, COL.announcements));
+    b.set(ref, {
+      title: a.title.trim(),
+      body: a.body.trim(),
+      type: a.type,
+      pinned: a.pinned,
+      ...(a.link ? { link: a.link } : {}),
+      createdAt: serverTimestamp(),
+    });
+    auditInBatch(b, a.pushTopic ? `announce + push (${a.pushTopic})` : 'announce', a.title);
+    await b.commit();
+    if (a.pushTopic) {
+      // Server enforces admin claim + 1 global push / 10 min.
+      await httpsCallable(fns, 'sendPush')({ topic: a.pushTopic, title: a.title, body: a.body, announcementId: ref.id });
+    }
+  },
+
+  async deleteAnnouncement(id) {
+    const b = writeBatch(db);
+    b.delete(doc(db, COL.announcements, id));
+    auditInBatch(b, 'delete announcement', id);
+    await b.commit();
+  },
+
+  async setSlotLive(slotId, live) {
+    const b = writeBatch(db);
+    const ref = doc(db, COL.schedule, '_live');
+    // JSON round-trip drops undefined fields, which Firestore rejects.
+    if (live) b.set(ref, { slots: { [slotId]: JSON.parse(JSON.stringify(live)) }, updatedAt: serverTimestamp() }, { merge: true });
+    else b.update(ref, { [`slots.${slotId}`]: deleteField(), updatedAt: serverTimestamp() });
+    auditInBatch(b, `schedule ${live ? live.status + (live.delayMin ? ` +${live.delayMin}m` : '') : 'reset'}`, slotId);
+    await b.commit(); // onScheduleChange trigger pushes to that event's registrants
+  },
+
+  async setCrowd(poiId, crowd) {
+    const b = writeBatch(db);
+    b.update(doc(db, COL.pois, poiId), { crowd, crowdAt: serverTimestamp() });
+    auditInBatch(b, `crowd ${crowd}`, poiId);
+    await b.commit();
+  },
+
+  async setEmergencyBanner(text) {
+    const b = writeBatch(db);
+    b.set(doc(db, COL.config, 'app'), { emergencyBanner: text }, { merge: true });
+    auditInBatch(b, text ? 'emergency banner on' : 'emergency banner off', text ?? '');
+    await b.commit();
+  },
+
+  async lookupPass(tkId) {
+    const s = await getDoc(doc(db, COL.passIndex, tkId.trim().toUpperCase()));
+    return s.exists() ? (s.data() as PassLookup) : null;
+  },
+
+  async checkin(tkId, gate) {
+    const k = tkId.trim().toUpperCase();
+    const day = new Date().toISOString().slice(0, 10);
+    const ref = doc(db, COL.checkins, `${k}_${gate}_${day}`);
+    let pass: PassLookup | null = null;
+    try {
+      pass = await firebaseBackend.lookupPass(k);
+      if (!pass) return { status: 'ok', pass: null };
+      if ((await getDoc(ref)).exists()) return { status: 'duplicate', pass };
+    } catch {
+      // Offline: Firestore queues the write and syncs later. Never show a fake ✅.
+      void setDoc(ref, { tkId: k, gate, day, by: auth.currentUser?.uid ?? null, at: serverTimestamp(), offline: true });
+      return { status: 'queued', pass: null };
+    }
+    await setDoc(ref, { tkId: k, uid: pass.uid, gate, day, by: auth.currentUser?.uid ?? null, at: serverTimestamp() });
+    return { status: 'ok', pass };
+  },
+
+  async getStats() {
+    const day = new Date().toISOString().slice(0, 10);
+    const [users, regs, passes, checkins] = await Promise.all([
+      getCountFromServer(collection(db, COL.users)),
+      getCountFromServer(collection(db, COL.registrations)),
+      getCountFromServer(query(collection(db, COL.payments), where('status', '==', 'verified'))),
+      getCountFromServer(query(collection(db, COL.checkins), where('day', '==', day))),
+    ]);
+    return {
+      users: users.data().count,
+      registrations: regs.data().count,
+      verifiedPasses: passes.data().count,
+      checkinsToday: checkins.data().count,
+    };
+  },
+
+  watchAudit: (cb) =>
+    onSnapshot(query(collection(db, COL.auditLog), orderBy('at', 'desc'), limit(50)), (s) =>
+      cb(s.docs.map((d) => ({ ...(d.data() as AuditEntry), id: d.id, at: ms(d.data().at) }))),
+    ),
 };
+
+type Batch = ReturnType<typeof writeBatch>;
+function auditInBatch(b: Batch, action: string, target: string) {
+  b.set(doc(collection(db, COL.auditLog)), {
+    who: auth.currentUser?.email ?? auth.currentUser?.uid ?? '?',
+    uid: auth.currentUser?.uid ?? null,
+    action,
+    target,
+    at: serverTimestamp(),
+  });
+}

@@ -10,6 +10,10 @@ npx expo start --web        # web preview with demo data
 npx expo start              # Expo Go on a phone (demo data)
 ```
 
+Organiser mode: Me → Organiser login. In demo mode use `admin`, `volunteer` or `superadmin` with password `demo`. Scanner demo IDs: `TK27-DEMO01` (valid), `TK27-DEMO02` (unpaid).
+
+Server-side pieces to merge into the website repo are in [firebase/](firebase/README.md).
+
 `.env` controls the backend and a fake clock (`EXPO_PUBLIC_FAKE_NOW`) so "Live now", delays and the now-line can be tested before March. Remove the fake clock for release builds.
 
 ## Connect the real Firebase project (`techkriti-26-62ec0`, DB `techkriti27`)

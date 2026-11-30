@@ -1,0 +1,81 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// App additions to the website's `techkriti27` rules (docs/PLAN.md §2.8, Rev 2).
+// Paste INSIDE `match /databases/{database}/documents { ... }` of the website's
+// firestore.rules, ABOVE the final `match /{document=**} { allow read, write: if false; }`.
+// Assumes the website already defines signedIn() and isAdmin().
+// ─────────────────────────────────────────────────────────────────────────────
+
+function isSuperadmin() { return signedIn() && request.auth.token.get('superadmin', false) == true; }
+function isVolunteer()  { return signedIn() && request.auth.token.get('volunteer', false) == true; }
+function isAppAdmin()   { return isAdmin() || isSuperadmin(); }
+function isStaff()      { return isAppAdmin() || isVolunteer(); }
+
+match /announcements/{id} {
+  allow read: if true;
+  allow create, update: if isAppAdmin()
+    && request.resource.data.keys().hasOnly(['title', 'body', 'type', 'pinned', 'link', 'createdAt'])
+    && request.resource.data.title is string && request.resource.data.title.size() <= 80
+    && request.resource.data.body is string && request.resource.data.body.size() <= 400
+    && request.resource.data.type in ['ALERT', 'INFO'];
+  allow delete: if isAppAdmin();
+}
+
+// schedule/_live = { slots: { [slotId]: SlotLive }, updatedAt }, schedule/_all = full schedule
+match /schedule/{id} {
+  allow read: if true;
+  allow write: if isAppAdmin();
+}
+
+match /catalog/{id} {
+  allow read: if true;
+  allow write: if isAppAdmin();
+}
+
+// Volunteers may only touch the crowd meter.
+match /pois/{id} {
+  allow read: if true;
+  allow update: if isAppAdmin()
+    || (isVolunteer() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crowd', 'crowdAt'])
+        && request.resource.data.crowd in ['green', 'yellow', 'red']);
+  allow create, delete: if isAppAdmin();
+}
+
+match /results/{id} {
+  allow read: if true;
+  allow write: if isAppAdmin();
+}
+
+// config/app = { emergencyBanner, homeBanner, minVersion, features }
+match /config/{id} {
+  allow read: if true;
+  allow write: if isAppAdmin();
+}
+
+// Derived by syncPassIndex (Admin SDK). Staff read it to scan passes.
+match /passIndex/{tkId} {
+  allow read: if isStaff();
+  allow write: if false;
+}
+
+match /checkins/{id} {
+  allow read: if isStaff();
+  allow create: if isStaff()
+    && request.resource.data.by == request.auth.uid
+    && request.resource.data.keys().hasOnly(['tkId', 'uid', 'gate', 'day', 'by', 'at', 'offline']);
+  allow update, delete: if false;
+}
+
+match /auditLog/{id} {
+  allow read: if isAppAdmin();
+  allow create: if isStaff() && request.resource.data.uid == request.auth.uid;
+  allow update, delete: if false;
+}
+
+// Keyed by FCM token so guests get pushes too. onFcmTokenWrite syncs topic subscriptions.
+match /fcmTokens/{token} {
+  allow read: if false;
+  allow create, update: if request.resource.data.keys().hasOnly(['uid', 'topics', 'platform', 'updatedAt'])
+    && request.resource.data.topics is list && request.resource.data.topics.size() <= 60
+    && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid));
+  allow delete: if false;
+}
