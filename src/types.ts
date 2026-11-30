@@ -1,0 +1,132 @@
+// Domain types. Firestore shapes mirror the `techkriti27` rules (see docs/PLAN.md §4.1).
+
+export type EventKind = 'competition' | 'hackathon' | 'workshop' | 'summit' | 'pronite' | 'exhibition';
+
+/** Something you can register for. `id` = `${kind}:${key}` (same as the website's CATALOG). */
+export type CatalogItem = {
+  id: string;
+  kind: EventKind;
+  key: string;
+  name: string;
+  group?: 'Technical' | 'Entrepreneurial' | 'Misc';
+  category: string;
+  line: string;
+  description: string;
+  prize?: string;
+  team: { min: number; max: number };
+  accent?: string;
+  rules?: string[];
+  psUrl?: string;
+  contacts?: { name: string; phone: string }[];
+  /** e.g. Robowars 8/15/30 kg: each class registers separately as `${id}:${classKey}`. */
+  types?: { classKey: string; name: string }[];
+  open: boolean;
+};
+
+export type SlotStatus = 'on_time' | 'delayed' | 'venue_changed' | 'live' | 'ended' | 'cancelled';
+
+export type ScheduleSlot = {
+  id: string;
+  title: string;
+  kind: EventKind | 'talk';
+  /** catalog id, if this slot belongs to something registrable */
+  eventId?: string;
+  round?: string;
+  day: 1 | 2 | 3 | 4;
+  start: string; // ISO with +05:30
+  end: string;
+  venueId: string;
+};
+
+/** Live overrides written by admins to `schedule/_live` (one doc → one read per update). */
+export type SlotLive = { status: SlotStatus; delayMin?: number; newVenueId?: string };
+
+export type PoiType =
+  | 'venue'
+  | 'eatery'
+  | 'atm'
+  | 'medical'
+  | 'washroom'
+  | 'water'
+  | 'helpdesk'
+  | 'parking'
+  | 'gate'
+  | 'hall'
+  | 'shuttle';
+
+export type Crowd = 'green' | 'yellow' | 'red';
+
+export type Poi = {
+  id: string;
+  name: string;
+  type: PoiType;
+  lat: number;
+  lng: number;
+  aliases?: string[];
+  timings?: string;
+  menu?: string[];
+  price?: string;
+  note?: string;
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  type: 'ALERT' | 'INFO';
+  pinned: boolean;
+  createdAt: number;
+  link?: string;
+};
+
+export type AuthUser = { uid: string; email: string; name: string; photoURL?: string };
+
+export type UserProfile = {
+  uid: string;
+  tkId: string;
+  email: string;
+  name: string;
+  phone: string;
+  college: string;
+  city: string;
+  year: string;
+  gender?: string;
+  entries: number;
+  referredBy?: string;
+};
+
+export type NewProfileInput = Pick<UserProfile, 'name' | 'phone' | 'college' | 'city' | 'year'> & {
+  gender?: string;
+  referredBy?: string;
+};
+
+export type RegistrationStatus = 'pending' | 'confirmed' | 'cancelled';
+
+export type Registration = {
+  id: string; // `${uid}_${eventId}`
+  uid: string;
+  eventId: string;
+  mode: 'individual' | 'team';
+  teamId: string | null;
+  status: RegistrationStatus;
+  createdAt: number;
+};
+
+export type Team = {
+  code: string;
+  eventId: string;
+  name: string;
+  leaderUid: string;
+  maxSize: number;
+  members: string[];
+  names: string[];
+};
+
+export type Payment = {
+  uid: string;
+  reference: string;
+  amount: number;
+  paidOn: string;
+  status: 'submitted' | 'verified' | 'rejected';
+  reason?: string;
+};

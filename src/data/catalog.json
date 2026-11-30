@@ -1,0 +1,134 @@
+{
+  "source": "PLACEHOLDER. Regenerate from the website (src/components/competitions/data.ts + details.ts) with the catalog script. Prizes are TBA on purpose.",
+  "version": 1,
+  "items": [
+    {
+      "id": "competition:robowars",
+      "kind": "competition",
+      "key": "robowars",
+      "name": "Robowars",
+      "group": "Technical",
+      "category": "Robogames",
+      "line": "Build a combat bot. Last one moving wins.",
+      "description": "Teams design and drive remote-controlled combat robots in a closed arena. Each weight class is a separate bracket.",
+      "prize": "TBA",
+      "team": { "min": 2, "max": 6 },
+      "types": [
+        { "classKey": "8kg", "name": "8 kg" },
+        { "classKey": "15kg", "name": "15 kg" },
+        { "classKey": "30kg", "name": "30 kg" }
+      ],
+      "rules": ["Weight limit is checked at registration desk and before every match.", "No liquid or flame weapons.", "Matches are 3 minutes; judges decide if both bots survive."],
+      "psUrl": "https://techkriti.org/competitions/ps/robowars.pdf",
+      "contacts": [{ "name": "Robogames coordinator", "phone": "+910000000000" }],
+      "open": true
+    },
+    {
+      "id": "competition:grand-prix",
+      "kind": "competition",
+      "key": "grand-prix",
+      "name": "Grand Prix",
+      "group": "Technical",
+      "category": "Robogames",
+      "line": "RC racing on a tight campus track.",
+      "description": "Race your RC car through a technical track with jumps and hairpins. Nitro and Electric classes race separately.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 5 },
+      "types": [
+        { "classKey": "nitro", "name": "Nitro" },
+        { "classKey": "electric", "name": "Electric" }
+      ],
+      "open": true
+    },
+    {
+      "id": "competition:aeromodelling",
+      "kind": "competition",
+      "key": "aeromodelling",
+      "name": "Skyline",
+      "group": "Technical",
+      "category": "Takeoff",
+      "line": "Design, build and fly a fixed-wing aircraft.",
+      "description": "Teams fly self-built RC aircraft through payload and manoeuvre rounds.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 4 },
+      "open": true
+    },
+    {
+      "id": "competition:codecraft",
+      "kind": "competition",
+      "key": "codecraft",
+      "name": "CodeCraft",
+      "group": "Technical",
+      "category": "Coding",
+      "line": "Competitive programming, three hours, no mercy.",
+      "description": "Individual ICPC-style contest. Online prelims, onsite finals at the Computer Centre.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 1 },
+      "open": true
+    },
+    {
+      "id": "competition:visionx",
+      "kind": "competition",
+      "key": "visionx",
+      "name": "VisionX",
+      "group": "Technical",
+      "category": "AI/ML",
+      "line": "Computer vision challenge on a real dataset.",
+      "description": "Build a model for the released problem statement; top teams present onsite.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 3 },
+      "open": true
+    },
+    {
+      "id": "competition:pitchperfect",
+      "kind": "competition",
+      "key": "pitchperfect",
+      "name": "Pitch Perfect",
+      "group": "Entrepreneurial",
+      "category": "Business",
+      "line": "Pitch your startup to real investors.",
+      "description": "Teams pitch to a jury of founders and VCs. Deck screening first, finals on stage.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 4 },
+      "open": true
+    },
+    {
+      "id": "competition:designathon",
+      "kind": "competition",
+      "key": "designathon",
+      "name": "Designathon",
+      "group": "Misc",
+      "category": "Design",
+      "line": "24 hours, one brief, ship a product design.",
+      "description": "UI/UX sprint judged on research, flows and visual polish.",
+      "prize": "TBA",
+      "team": { "min": 1, "max": 3 },
+      "open": true
+    },
+    {
+      "id": "competition:esports",
+      "kind": "competition",
+      "key": "esports",
+      "name": "Arena",
+      "group": "Misc",
+      "category": "Gaming",
+      "line": "LAN esports brackets.",
+      "description": "Team brackets played on site. Titles announced closer to the fest.",
+      "prize": "TBA",
+      "team": { "min": 5, "max": 6 },
+      "open": false
+    },
+    {
+      "id": "hackathon:hack27",
+      "kind": "hackathon",
+      "key": "hack27",
+      "name": "Techkriti Hackathon",
+      "category": "Coding",
+      "line": "36-hour build sprint with sponsor tracks.",
+      "description": "Open-track hackathon. Problem statements released one week before the fest.",
+      "prize": "TBA",
+      "team": { "min": 2, "max": 4 },
+      "open": true
+    }
+  ]
+}

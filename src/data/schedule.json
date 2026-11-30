@@ -1,0 +1,33 @@
+{
+  "source": "PLACEHOLDER schedule (dates and times not announced). Admins will own this in Firestore `schedule/_all`.",
+  "version": 1,
+  "items": [
+    { "id": "d1-open", "title": "Opening Ceremony", "kind": "talk", "day": 1, "start": "2027-03-18T10:00:00+05:30", "end": "2027-03-18T11:30:00+05:30", "venueId": "audi" },
+    { "id": "d1-rw-check", "title": "Robowars weigh-in", "kind": "competition", "eventId": "competition:robowars", "round": "Check-in", "day": 1, "start": "2027-03-18T12:00:00+05:30", "end": "2027-03-18T16:00:00+05:30", "venueId": "arena" },
+    { "id": "d1-code-pre", "title": "CodeCraft", "kind": "competition", "eventId": "competition:codecraft", "round": "Onsite round 1", "day": 1, "start": "2027-03-18T14:00:00+05:30", "end": "2027-03-18T17:00:00+05:30", "venueId": "cc" },
+    { "id": "d1-hack-start", "title": "Hackathon kickoff", "kind": "hackathon", "eventId": "hackathon:hack27", "day": 1, "start": "2027-03-18T18:00:00+05:30", "end": "2027-03-18T19:00:00+05:30", "venueId": "lhc" },
+    { "id": "d1-tech-summit", "title": "Tech Summit: Keynote", "kind": "summit", "day": 1, "start": "2027-03-18T15:00:00+05:30", "end": "2027-03-18T16:30:00+05:30", "venueId": "audi" },
+    { "id": "d1-pronite", "title": "Pronite: Night 1", "kind": "pronite", "day": 1, "start": "2027-03-18T20:00:00+05:30", "end": "2027-03-18T23:00:00+05:30", "venueId": "oat" },
+
+    { "id": "d2-rw-prelims", "title": "Robowars", "kind": "competition", "eventId": "competition:robowars", "round": "Prelims", "day": 2, "start": "2027-03-19T10:00:00+05:30", "end": "2027-03-19T13:00:00+05:30", "venueId": "arena" },
+    { "id": "d2-gp-quali", "title": "Grand Prix", "kind": "competition", "eventId": "competition:grand-prix", "round": "Qualifying", "day": 2, "start": "2027-03-19T11:00:00+05:30", "end": "2027-03-19T13:30:00+05:30", "venueId": "track" },
+    { "id": "d2-ai-summit", "title": "AI Summit", "kind": "summit", "day": 2, "start": "2027-03-19T11:30:00+05:30", "end": "2027-03-19T13:00:00+05:30", "venueId": "audi" },
+    { "id": "d2-visionx", "title": "VisionX", "kind": "competition", "eventId": "competition:visionx", "round": "Final presentations", "day": 2, "start": "2027-03-19T12:00:00+05:30", "end": "2027-03-19T14:00:00+05:30", "venueId": "lhc" },
+    { "id": "d2-pitch-r1", "title": "Pitch Perfect", "kind": "competition", "eventId": "competition:pitchperfect", "round": "Round 1", "day": 2, "start": "2027-03-19T14:00:00+05:30", "end": "2027-03-19T17:00:00+05:30", "venueId": "lhc" },
+    { "id": "d2-expo", "title": "Tech Expo", "kind": "exhibition", "day": 2, "start": "2027-03-19T10:00:00+05:30", "end": "2027-03-19T18:00:00+05:30", "venueId": "sac" },
+    { "id": "d2-rakshakriti", "title": "Rakshakriti: Defence Summit", "kind": "summit", "day": 2, "start": "2027-03-19T15:00:00+05:30", "end": "2027-03-19T17:00:00+05:30", "venueId": "audi" },
+    { "id": "d2-pronite", "title": "Pronite: Night 2", "kind": "pronite", "day": 2, "start": "2027-03-19T20:00:00+05:30", "end": "2027-03-19T23:00:00+05:30", "venueId": "oat" },
+
+    { "id": "d3-rw-qf", "title": "Robowars", "kind": "competition", "eventId": "competition:robowars", "round": "Quarterfinals", "day": 3, "start": "2027-03-20T10:00:00+05:30", "end": "2027-03-20T13:00:00+05:30", "venueId": "arena" },
+    { "id": "d3-skyline", "title": "Skyline", "kind": "competition", "eventId": "competition:aeromodelling", "round": "Flight round", "day": 3, "start": "2027-03-20T07:00:00+05:30", "end": "2027-03-20T10:00:00+05:30", "venueId": "airstrip" },
+    { "id": "d3-design", "title": "Designathon", "kind": "competition", "eventId": "competition:designathon", "round": "Judging", "day": 3, "start": "2027-03-20T14:00:00+05:30", "end": "2027-03-20T16:00:00+05:30", "venueId": "lhc" },
+    { "id": "d3-space", "title": "Space Summit", "kind": "summit", "day": 3, "start": "2027-03-20T11:00:00+05:30", "end": "2027-03-20T12:30:00+05:30", "venueId": "audi" },
+    { "id": "d3-hack-demo", "title": "Hackathon demos", "kind": "hackathon", "eventId": "hackathon:hack27", "day": 3, "start": "2027-03-20T08:00:00+05:30", "end": "2027-03-20T11:00:00+05:30", "venueId": "lhc" },
+    { "id": "d3-pronite", "title": "Pronite: Night 3", "kind": "pronite", "day": 3, "start": "2027-03-20T20:00:00+05:30", "end": "2027-03-20T23:30:00+05:30", "venueId": "oat" },
+
+    { "id": "d4-rw-final", "title": "Robowars", "kind": "competition", "eventId": "competition:robowars", "round": "Finals", "day": 4, "start": "2027-03-21T11:00:00+05:30", "end": "2027-03-21T14:00:00+05:30", "venueId": "arena" },
+    { "id": "d4-gp-final", "title": "Grand Prix", "kind": "competition", "eventId": "competition:grand-prix", "round": "Final race", "day": 4, "start": "2027-03-21T12:00:00+05:30", "end": "2027-03-21T13:30:00+05:30", "venueId": "track" },
+    { "id": "d4-pitch-final", "title": "Pitch Perfect", "kind": "competition", "eventId": "competition:pitchperfect", "round": "Finals", "day": 4, "start": "2027-03-21T15:00:00+05:30", "end": "2027-03-21T17:00:00+05:30", "venueId": "audi" },
+    { "id": "d4-closing", "title": "Closing & Prize Distribution", "kind": "talk", "day": 4, "start": "2027-03-21T18:00:00+05:30", "end": "2027-03-21T19:30:00+05:30", "venueId": "audi" }
+  ]
+}
