@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -6,20 +5,20 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { EmergencyBanner } from '@/components/EmergencyBanner';
 import { resultTitle } from '@/components/ResultsView';
 import { SlotRow, StatusBadge } from '@/components/SlotRow';
-import { Badge, Button, Card, Icon, Row, Screen, SectionHeader, T, type IconName } from '@/components/ui';
-import { useLiveSlots, venueName } from '@/data';
+import { Button, GlowCard, haptic, Icon, Row, Screen, ScreenHeader, SectionHeader, T, type IconName } from '@/components/ui';
+import { pois, useLiveSlots, venueName } from '@/data';
 import { festDayOf, istTime, relative } from '@/lib/clock';
 import { useMyLocation, walkTo } from '@/lib/location';
+import type { LiveSlot } from '@/lib/schedule';
 import { usePrefs } from '@/store/prefs';
-import { useSession } from '@/store/session';
-import { font, gradient, radius, space, useTheme } from '@/theme';
+import { passVerified, useSession } from '@/store/session';
+import { radius, space, useTheme } from '@/theme';
 
 export default function Home() {
   const { c } = useTheme();
   const { slots, now } = useLiveSlots();
   const profile = useSession((s) => s.profile);
   const registrations = useSession((s) => s.registrations);
-  const announcements = useSession((s) => s.announcements);
   const starred = usePrefs((s) => s.starred);
   const day = festDayOf(now);
 
@@ -28,40 +27,175 @@ export default function Home() {
   const liveNow = upcoming.filter((s) => s.status === 'live');
   const upNext = upcoming.filter((s) => s.status !== 'live').slice(0, 3);
   const myNext = upcoming.find((s) => (s.eventId && myEventIds.has(s.eventId)) || starred.includes(s.id));
-
   const firstName = profile?.name?.split(' ')[0];
 
   return (
     <Screen>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <View>
-          <T v="label" mute>
-            {day ? `Day ${day} of 4` : 'Techkriti’27 · IIT Kanpur'}
-          </T>
-          <T v="h1">{firstName ? `Hey ${firstName}` : 'Techkriti’27'}</T>
-        </View>
-        <Pressable onPress={() => router.push('/help')} accessibilityLabel="Help and SOS" hitSlop={8}>
-          <View style={[styles.sos, { backgroundColor: c.danger + '22' }]}>
-            <Icon name="medkit" size={20} color={c.danger} />
-          </View>
-        </Pressable>
-      </Row>
+      <ScreenHeader
+        eyebrow={day ? `Day ${day} of 4 — ${istTime(now)} IST` : 'IIT Kanpur — 33rd edition'}
+        title={firstName ? `Hi, ${firstName}` : 'Techkriti’27'}
+        right={
+          <Pressable onPress={() => router.push('/help')} accessibilityLabel="Help and SOS" hitSlop={8} style={[styles.sos, { borderColor: c.border }]}>
+            <Icon name="medical-outline" size={18} color={c.danger} />
+            <T v="label" color={c.danger}>
+              SOS
+            </T>
+          </Pressable>
+        }
+      />
 
       <EmergencyBanner />
 
-      {/* My next event (the hero) */}
-      {myNext ? <MyNextCard slotId={myNext.id} /> : <HeroCard />}
+      {myNext ? <NextForYou slot={myNext} now={now} /> : <Intro />}
 
-      {/* Announcements */}
-      {announcements.length > 0 && (
-        <>
-          <SectionHeader title="Announcements" />
-          {announcements.slice(0, 3).map((a) => (
-            <Card key={a.id} accent={a.type === 'ALERT' ? c.warning : undefined}>
-              <Row gap={6}>
-                {a.pinned && <Icon name="pin" size={14} color={c.warning} />}
-                <Badge label={a.type === 'ALERT' ? 'Alert' : 'Info'} color={a.type === 'ALERT' ? c.warning : c.accent2} />
-                <T v="caption" mute style={{ marginLeft: 'auto' }}>
+      <QuickAccess />
+
+      {liveNow.length > 0 && (
+        <View>
+          <SectionHeader title={`Live now — ${liveNow.length}`} action="Full schedule" onAction={() => router.navigate('/schedule')} />
+          <View style={{ marginTop: space.sm }}>
+            {liveNow.slice(0, 4).map((s) => (
+              <SlotRow key={s.id} slot={s} now={now} />
+            ))}
+          </View>
+        </View>
+      )}
+
+      <Announcements />
+      <LatestResults />
+
+      {upNext.length > 0 && (
+        <View>
+          <SectionHeader title="Up next" />
+          <View style={{ marginTop: space.sm }}>
+            {upNext.map((s) => (
+              <SlotRow key={s.id} slot={s} now={now} />
+            ))}
+          </View>
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+function NextForYou({ slot, now }: { slot: LiveSlot; now: number }) {
+  const { c } = useTheme();
+  const me = useMyLocation(Platform.OS !== 'web');
+  const walk = walkTo(slot.venue, me);
+  const minsAway = Math.round((slot.startMs - now) / 60_000);
+  const leaveNow = walk !== null && minsAway > 0 && minsAway <= walk + 5;
+  const live = slot.status === 'live';
+
+  return (
+    <GlowCard>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="label" mute>
+          Next for you
+        </T>
+        {(live || slot.status !== 'on_time') && <StatusBadge slot={slot} />}
+      </Row>
+      <T v="monoLg" color={live ? c.signal : c.text} style={{ fontSize: 34, lineHeight: 40, marginTop: space.xs }}>
+        {live ? 'Now' : relative(slot.startMs, now)}
+      </T>
+      <T v="h2">
+        {slot.title}
+        {slot.round ? <T v="h2" dim>{` — ${slot.round}`}</T> : null}
+      </T>
+      <T v="caption" dim>
+        {istTime(slot.startMs)}–{istTime(slot.endMs)} · {venueName(slot.venue)}
+        {walk !== null ? ` · ${walk} min walk` : ''}
+      </T>
+      {leaveNow && (
+        <T v="label" color={c.signal} style={{ marginTop: space.xs }}>
+          Leave now to make it on time
+        </T>
+      )}
+      <Row gap={space.sm} style={{ marginTop: space.sm }}>
+        <Button label="Directions" icon="navigate-outline" onPress={() => router.navigate({ pathname: '/map', params: { focus: slot.venue } })} style={{ flex: 1 }} />
+        {slot.eventId && (
+          <Button
+            label="Details"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/competition/[id]', params: { id: slot.eventId!.split(':').slice(0, 2).join(':') } })}
+            style={{ flex: 1 }}
+          />
+        )}
+      </Row>
+    </GlowCard>
+  );
+}
+
+function Intro() {
+  return (
+    <View style={{ gap: space.md }}>
+      <T v="hero">
+        Build. Break.{'\n'}Compete.
+      </T>
+      <T v="body" dim>
+        Bookmark events to build your own timeline, or register for a competition with your techkriti.org account.
+      </T>
+      <Button label="Browse competitions" kind="secondary" icon="arrow-forward" onPress={() => router.navigate('/competitions')} style={{ alignSelf: 'flex-start' }} />
+    </View>
+  );
+}
+
+function QuickAccess() {
+  const verified = useSession(passVerified);
+  const signedIn = useSession((s) => !!s.profile);
+  const crowd = useSession((s) => s.crowd);
+  const eateries = pois.filter((p) => p.type === 'eatery');
+  const free = eateries.filter((p) => crowd[p.id] === 'green').length;
+
+  return (
+    <View style={styles.grid}>
+      <Tile icon="qr-code-outline" title="Pass" sub={!signedIn ? 'Sign in' : verified ? 'Valid' : 'Pending'} onPress={() => router.push('/pass')} />
+      <Tile icon="map-outline" title="Map" sub="Venues, help" onPress={() => router.navigate('/map')} />
+      <Tile icon="restaurant-outline" title="Food" sub={`${free}/${eateries.length} no queue`} onPress={() => router.navigate({ pathname: '/map', params: { layer: 'eatery' } })} />
+      <Tile icon="bookmark-outline" title="My timeline" sub="Saved events" onPress={() => router.navigate('/schedule')} />
+    </View>
+  );
+}
+
+function Tile({ icon, title, sub, onPress }: { icon: IconName; title: string; sub: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={() => {
+        haptic();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.tile, { borderColor: c.border, backgroundColor: pressed ? c.surfaceHi : c.surface }]}>
+      <Icon name={icon} size={20} color={c.text} />
+      <View>
+        <T v="title">{title}</T>
+        <T v="mono" dim style={{ fontSize: 11 }}>
+          {sub}
+        </T>
+      </View>
+    </Pressable>
+  );
+}
+
+function Announcements() {
+  const { c } = useTheme();
+  const announcements = useSession((s) => s.announcements);
+  if (announcements.length === 0) return null;
+  return (
+    <View>
+      <SectionHeader title="Announcements" />
+      <View style={{ marginTop: space.sm }}>
+        {announcements.slice(0, 3).map((a) => {
+          const alert = a.type === 'ALERT';
+          return (
+            <View key={a.id} style={[styles.listRow, { borderBottomColor: c.border }]}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T v="label" color={alert ? c.signal : c.textMute}>
+                  {alert ? 'Alert' : 'Info'}
+                  {a.pinned ? ' — pinned' : ''}
+                </T>
+                <T v="mono" mute style={{ fontSize: 11 }}>
                   {istTime(a.createdAt)}
                 </T>
               </Row>
@@ -69,100 +203,14 @@ export default function Home() {
               <T v="caption" dim>
                 {a.body}
               </T>
-            </Card>
-          ))}
-        </>
-      )}
-
-      {/* Quick tiles (bento) */}
-      <View style={styles.bento}>
-        <Tile icon="qr-code" label="My Pass" onPress={() => router.push('/pass')} big />
-        <Tile icon="map" label="Map" onPress={() => router.navigate('/map')} />
-        <Tile icon="fast-food" label="Food" onPress={() => router.navigate({ pathname: '/map', params: { layer: 'eatery' } })} />
-        <Tile icon="help-buoy" label="Help" onPress={() => router.push('/help')} />
+            </View>
+          );
+        })}
       </View>
-
-      {liveNow.length > 0 && (
-        <>
-          <SectionHeader title="Live now" action="Schedule" onAction={() => router.navigate('/schedule')} />
-          {liveNow.slice(0, 4).map((s) => (
-            <SlotRow key={s.id} slot={s} now={now} />
-          ))}
-        </>
-      )}
-
-      <LatestResults />
-
-      {upNext.length > 0 && (
-        <>
-          <SectionHeader title="Up next" />
-          {upNext.map((s) => (
-            <SlotRow key={s.id} slot={s} now={now} />
-          ))}
-        </>
-      )}
-    </Screen>
+    </View>
   );
 }
 
-function MyNextCard({ slotId }: { slotId: string }) {
-  const { c } = useTheme();
-  const { slots, now } = useLiveSlots();
-  const me = useMyLocation(Platform.OS !== 'web');
-  const slot = slots.find((s) => s.id === slotId);
-  if (!slot) return null;
-  const walk = walkTo(slot.venue, me);
-  const minsAway = Math.round((slot.startMs - now) / 60_000);
-  const leaveNow = walk !== null && minsAway > 0 && minsAway <= walk + 5;
-
-  return (
-    <LinearGradient colors={[c.accent + '40', c.accent2 + '18']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.hero, { borderColor: c.accent + '55' }]}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T v="label" color={c.accent2}>
-          Your next event
-        </T>
-        <StatusBadge slot={slot} />
-      </Row>
-      <T v="h1">{slot.title}</T>
-      {slot.round && (
-        <T v="body" dim>
-          {slot.round}
-        </T>
-      )}
-      <Row gap={space.lg} style={{ flexWrap: 'wrap' }}>
-        <Row gap={4}>
-          <Icon name="time-outline" size={16} color={c.textDim} />
-          <T v="caption" dim>
-            {istTime(slot.startMs)} · {slot.status === 'live' ? 'happening now' : relative(slot.startMs, now)}
-          </T>
-        </Row>
-        <Row gap={4}>
-          <Icon name="location-outline" size={16} color={c.textDim} />
-          <T v="caption" dim>
-            {venueName(slot.venue)}
-          </T>
-        </Row>
-        {walk !== null && (
-          <Row gap={4}>
-            <Icon name="walk-outline" size={16} color={c.textDim} />
-            <T v="caption" dim>
-              {walk} min walk
-            </T>
-          </Row>
-        )}
-      </Row>
-      {leaveNow && <Badge label="Leave now to make it on time" color={c.warning} icon="alarm" />}
-      <Button
-        label="Navigate"
-        icon="navigate"
-        onPress={() => router.navigate({ pathname: '/map', params: { focus: slot.venue } })}
-        style={{ marginTop: space.sm }}
-      />
-    </LinearGradient>
-  );
-}
-
-/** Spectator hook: the two most recently updated results. */
 function LatestResults() {
   const { c } = useTheme();
   const results = useSession((s) => s.results);
@@ -171,69 +219,49 @@ function LatestResults() {
     .slice(0, 2);
   if (latest.length === 0) return null;
   return (
-    <>
-      <SectionHeader title="Latest results" />
-      {latest.map((r) => {
-        const top = r.standings[0]?.name;
-        const lastRound = r.rounds[r.rounds.length - 1];
-        const decided = r.rounds.flatMap((x) => x.matches).filter((m) => m.winner).length;
-        return (
-          <Card
-            key={`${r.eventKey}-${r.label}`}
-            onPress={() => router.push({ pathname: '/competition/[id]', params: { id: `competition:${r.eventKey}` } })}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T v="title" style={{ flex: 1 }} numberOfLines={1}>
-                {resultTitle(r)}
+    <View>
+      <SectionHeader title="Results" />
+      <View style={{ marginTop: space.sm }}>
+        {latest.map((r) => {
+          const top = r.standings[0]?.name;
+          const lastRound = r.rounds[r.rounds.length - 1];
+          const decided = r.rounds.flatMap((x) => x.matches).filter((m) => m.winner).length;
+          return (
+            <Pressable
+              key={`${r.eventKey}-${r.label}`}
+              onPress={() => router.push({ pathname: '/competition/[id]', params: { id: `competition:${r.eventKey}` } })}
+              style={({ pressed }) => [styles.listRow, { borderBottomColor: c.border }, pressed && { backgroundColor: c.surface }]}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T v="title" style={{ flex: 1 }} numberOfLines={1}>
+                  {resultTitle(r)}
+                </T>
+                <T v="label" color={r.final ? c.textDim : c.signal}>
+                  {r.final ? 'Final' : 'Live'}
+                </T>
+              </Row>
+              <T v="caption" dim>
+                {top ? `1st — ${top}` : lastRound ? `${lastRound.name}: ${decided} match${decided === 1 ? '' : 'es'} decided` : 'Updated'}
+                {`  ·  ${istTime(r.updatedAt)}`}
               </T>
-              <Badge label={r.final ? 'Final' : 'Live'} color={r.final ? c.success : c.warning} />
-            </Row>
-            <T v="caption" dim>
-              {top ? `🥇 ${top}` : lastRound ? `${lastRound.name} · ${decided} match${decided === 1 ? '' : 'es'} decided` : 'Updated'} · {istTime(r.updatedAt)}
-            </T>
-          </Card>
-        );
-      })}
-    </>
-  );
-}
-
-function HeroCard() {
-  const { c } = useTheme();
-  return (
-    <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
-      <T v="label" color="#ffffffcc">
-        Asia’s biggest tech fest is back
-      </T>
-      <T v="hero" color="#fff">
-        Build. Break.{'\n'}Compete.
-      </T>
-      <T v="body" color="#ffffffdd">
-        Star events to build your timeline, or register for a competition.
-      </T>
-      <Pressable onPress={() => router.navigate('/competitions')} style={[styles.heroBtn, { backgroundColor: '#ffffff' }]}>
-        <T v="title" color={c.accent} style={{ fontFamily: font.bodyBold }}>
-          Explore competitions →
-        </T>
-      </Pressable>
-    </LinearGradient>
-  );
-}
-
-function Tile({ icon, label, onPress, big }: { icon: IconName; label: string; onPress: () => void; big?: boolean }) {
-  const { c } = useTheme();
-  return (
-    <Card onPress={onPress} style={[styles.tile, big && styles.tileBig]}>
-      <Icon name={icon} size={big ? 30 : 22} color={big ? c.accent : c.text} />
-      <T v="title">{label}</T>
-    </Card>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sos: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  hero: { borderRadius: radius.lg, padding: space.xl, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent' },
-  heroBtn: { alignSelf: 'flex-start', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.pill, marginTop: space.sm },
-  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  tile: { flexGrow: 1, flexBasis: '28%', minHeight: 88, justifyContent: 'space-between' },
-  tileBig: { flexBasis: '100%', flexDirection: 'row', alignItems: 'center', minHeight: 64 },
+  sos: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 36, borderRadius: radius.sm, borderWidth: StyleSheet.hairlineWidth },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minHeight: 92,
+    padding: space.md + 2,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'space-between',
+  },
+  listRow: { paddingVertical: space.md + 2, gap: 3, borderBottomWidth: StyleSheet.hairlineWidth },
 });

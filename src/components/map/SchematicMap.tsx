@@ -45,7 +45,7 @@ export function SchematicMap({ pois, selected, onSelect }: CampusMapProps) {
                 width: r * 2,
                 height: r * 2,
                 borderRadius: r,
-                backgroundColor: poiColor(p.type),
+                backgroundColor: poiColor(p.type, c),
                 borderWidth: 2,
                 borderColor: active ? c.text : c.bg,
               }}

@@ -38,7 +38,7 @@ export default function Onboarding() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen tabBar={false}>
-        <T v="label" color={c.accent2}>
+        <T v="label" mute>
           One last step
         </T>
         <T v="h1">Tell us about you</T>

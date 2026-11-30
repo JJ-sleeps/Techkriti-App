@@ -1,16 +1,15 @@
 import * as Brightness from 'expo-brightness';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, Icon, Row, T } from '@/components/ui';
+import { Button, Glass, Icon, Row, StatusPill, T } from '@/components/ui';
 import { FEST_DAYS } from '@/lib/clock';
 import { backend } from '@/services/backend';
 import { passVerified, useSession } from '@/store/session';
-import { gradient, radius, space, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 /** Fullscreen Festival Pass. Works offline (profile + payment are cached). */
 export default function Pass() {
@@ -29,9 +28,13 @@ export default function Pass() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }}>
       <Row style={{ paddingHorizontal: space.lg, justifyContent: 'space-between' }}>
-        <T v="h2">Festival Pass</T>
-        <Pressable onPress={() => router.back()} accessibilityLabel="Close pass" hitSlop={12} style={[styles.close, { backgroundColor: c.surface }]}>
-          <Icon name="close" size={22} />
+        <T v="eyebrow" mute>
+          Show this at the gate
+        </T>
+        <Pressable onPress={() => router.back()} accessibilityLabel="Close pass" hitSlop={12}>
+          <Glass radius={20} interactive style={styles.close}>
+            <Icon name="close" size={22} />
+          </Glass>
         </Pressable>
       </Row>
 
@@ -42,39 +45,70 @@ export default function Pass() {
             <T v="h2" center>
               Sign in to see your pass
             </T>
-            <Button label="Continue with Google" icon="logo-google" onPress={() => router.replace('/welcome')} style={{ alignSelf: 'stretch' }} />
+            <Button label="Continue with Google" icon="logo-google" onPress={() => backend.signInWithGoogle().catch(() => {})} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
-          <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
-            <View style={[styles.glass, { backgroundColor: '#0A0A0F' + 'CC' }]}>
-              <Row style={{ justifyContent: 'space-between', alignSelf: 'stretch' }}>
-                <T v="label" color="#ffffffaa">
-                  Techkriti’27 · IIT Kanpur
+          <View style={[styles.ticket, { backgroundColor: c.surface, borderColor: c.border }]}>
+            {/* header */}
+            <View style={[styles.ticketHead, { borderBottomColor: c.border }]}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T v="eyebrow" mute>
+                  Techkriti’27 — IIT Kanpur
                 </T>
-                <Badge
-                  label={verified ? 'Valid' : payment?.status === 'submitted' ? 'Under review' : 'Not verified'}
-                  color={verified ? '#22C55E' : '#F5B300'}
-                  icon={verified ? 'checkmark-circle' : 'time'}
+                <StatusPill
+                  label={verified ? 'Valid' : payment?.status === 'submitted' ? 'In review' : 'Unverified'}
+                  color={verified ? c.success : c.signal}
                 />
               </Row>
-              <View style={styles.qr}>
-                <QRCode value={qrValue} size={220} backgroundColor="#fff" color="#0A0A0F" ecl="M" />
-              </View>
-              <T v="h1" color="#fff" center>
-                {profile.name}
-              </T>
-              <T v="title" color="#ffffffcc" center selectable style={{ letterSpacing: 2 }}>
-                {profile.tkId}
-              </T>
-              <T v="caption" color="#ffffff99" center>
-                {verified ? `Valid ${FEST_DAYS[0].slice(5)} → ${FEST_DAYS[3].slice(5)} · all 4 days` : 'Show this at the help desk if your payment is pending.'}
-              </T>
+              <T v="h1">Festival Pass</T>
             </View>
-          </LinearGradient>
+
+            {/* QR */}
+            <View style={{ alignItems: 'center', paddingVertical: space.xl }}>
+              <View style={styles.qr}>
+                <QRCode value={qrValue} size={210} backgroundColor="#fff" color="#08080D" ecl="M" />
+              </View>
+            </View>
+
+            {/* perforation */}
+            <View style={styles.perfRow}>
+              <View style={[styles.notch, { left: -14, backgroundColor: c.bg, borderColor: c.border }]} />
+              <View style={[styles.perf, { borderColor: c.border }]} />
+              <View style={[styles.notch, { right: -14, backgroundColor: c.bg, borderColor: c.border }]} />
+            </View>
+
+            {/* stub */}
+            <View style={styles.stub}>
+              <Field label="Name" value={profile.name} wide />
+              <Field label="Techkriti ID" value={profile.tkId} mono />
+              <Field label="Valid" value={`${fmt(FEST_DAYS[0])} → ${fmt(FEST_DAYS[3])}`} mono />
+              {!verified && (
+                <T v="caption" color={c.warning} style={{ width: '100%' }}>
+                  Payment not verified yet. Show this at the help desk.
+                </T>
+              )}
+            </View>
+          </View>
         )}
       </View>
-      <T v="caption" mute center>
+      <T v="caption" mute center style={{ paddingHorizontal: space.xl }}>
         Works offline. Brightness is raised while this screen is open.
+      </T>
+    </View>
+  );
+}
+
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const fmt = (d: string) => `${d.slice(8)} ${MON[Number(d.slice(5, 7)) - 1]}`;
+
+function Field({ label, value, mono, wide }: { label: string; value: string; mono?: boolean; wide?: boolean }) {
+  return (
+    <View style={{ width: wide ? '100%' : '48%', gap: 2 }}>
+      <T v="eyebrow" mute style={{ fontSize: 10 }}>
+        {label}
+      </T>
+      <T v={mono ? 'mono' : 'title'} selectable numberOfLines={1} style={mono ? { fontSize: 14 } : undefined}>
+        {value}
       </T>
     </View>
   );
@@ -117,7 +151,11 @@ function useMaxBrightness() {
 const styles = StyleSheet.create({
   close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: space.lg },
-  card: { borderRadius: radius.lg + 4, padding: 2, width: '100%', maxWidth: 380 },
-  glass: { borderRadius: radius.lg, padding: space.xl, alignItems: 'center', gap: space.md },
+  ticket: { width: '100%', maxWidth: 360, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'visible' },
+  ticketHead: { padding: space.xl, paddingBottom: space.lg, gap: space.xs, borderBottomWidth: StyleSheet.hairlineWidth },
   qr: { backgroundColor: '#fff', padding: space.md, borderRadius: radius.md },
+  perfRow: { height: 28, justifyContent: 'center' },
+  perf: { marginHorizontal: space.xl, borderTopWidth: 2, borderStyle: 'dashed' },
+  notch: { position: 'absolute', top: 0, width: 28, height: 28, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  stub: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: space.md, padding: space.xl, paddingTop: space.md },
 });

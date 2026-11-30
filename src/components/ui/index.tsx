@@ -1,6 +1,6 @@
+// Core UI kit, "Programme" style (docs/DESIGN.md): flat, greys, hairlines, type-led.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -18,7 +18,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { font, gradient, radius, space, useTheme } from '@/theme';
+import { font, radius, space, useTheme } from '@/theme';
+
+export * from './signal';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
@@ -31,13 +33,16 @@ export const haptic = () => {
 };
 
 const variants = {
-  hero: { fontFamily: font.display, fontSize: 40, lineHeight: 44, letterSpacing: -1 },
-  h1: { fontFamily: font.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
-  h2: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
+  hero: { fontFamily: font.display, fontSize: 40, lineHeight: 44, letterSpacing: -1.2 },
+  h1: { fontFamily: font.display, fontSize: 28, lineHeight: 33, letterSpacing: -0.6 },
+  h2: { fontFamily: font.display, fontSize: 20, lineHeight: 25, letterSpacing: -0.3 },
   title: { fontFamily: font.bodyBold, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: font.body, fontSize: 15, lineHeight: 22 },
   caption: { fontFamily: font.body, fontSize: 13, lineHeight: 18 },
-  label: { fontFamily: font.bodyMed, fontSize: 11, lineHeight: 14, letterSpacing: 1, textTransform: 'uppercase' },
+  label: { fontFamily: font.mono, fontSize: 11, lineHeight: 14, letterSpacing: 0.8, textTransform: 'uppercase' },
+  mono: { fontFamily: font.mono, fontSize: 13, lineHeight: 18 },
+  monoLg: { fontFamily: font.monoBold, fontSize: 18, lineHeight: 22 },
+  eyebrow: { fontFamily: font.mono, fontSize: 11, lineHeight: 14, letterSpacing: 1, textTransform: 'uppercase' },
 } satisfies Record<string, TextStyle>;
 
 type TProps = TextProps & {
@@ -62,7 +67,7 @@ export function T({ v = 'body', dim, mute, color, center, style, ...rest }: TPro
   );
 }
 
-/** Scrollable page with safe-area top and room for the floating tab bar. */
+/** Scrollable page with safe-area top and room for the tab bar. */
 export function Screen({
   children,
   scroll = true,
@@ -79,10 +84,10 @@ export function Screen({
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const pad: ViewStyle = {
-    paddingTop: insets.top + space.md,
+    paddingTop: insets.top + space.lg,
     paddingHorizontal: padded ? space.lg : 0,
-    paddingBottom: (tabBar ? 110 : space.xl) + insets.bottom,
-    gap: space.lg,
+    paddingBottom: (tabBar ? 120 : space.xl) + insets.bottom,
+    gap: space.xl,
   };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, pad]}>{children}</View>;
   return (
@@ -96,6 +101,7 @@ export function Screen({
   );
 }
 
+/** Flat bordered box. Use to group things; prefer plain lists with dividers otherwise. */
 export function Card({
   children,
   style,
@@ -105,12 +111,13 @@ export function Card({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  /** border colour override (state only: signal / danger) */
   accent?: string;
 }) {
   const { c } = useTheme();
   const base: ViewStyle = {
     backgroundColor: c.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: accent ?? c.border,
     padding: space.lg,
@@ -123,7 +130,7 @@ export function Card({
         haptic();
         onPress();
       }}
-      style={({ pressed }) => [base, pressed && { opacity: 0.85, transform: [{ scale: 0.985 }] }, style]}>
+      style={({ pressed }) => [base, pressed && { backgroundColor: c.surfaceHi }, style]}>
       {children}
     </Pressable>
   );
@@ -133,12 +140,17 @@ export function Row({ children, gap = space.sm, style }: { children: ReactNode; 
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
+export function Divider({ inset = 0 }: { inset?: number }) {
+  const { c } = useTheme();
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: inset }} />;
+}
+
+/** Neutral filter chip. Selected = inverted. `color` is ignored on purpose (no colour-coding). */
 export function Chip({
   label,
   active,
   onPress,
   icon,
-  color,
 }: {
   label: string;
   active?: boolean;
@@ -147,7 +159,7 @@ export function Chip({
   color?: string;
 }) {
   const { c } = useTheme();
-  const tint = color ?? c.accent;
+  const fg = active ? c.onAccent : c.textDim;
   return (
     <Pressable
       accessibilityRole="button"
@@ -156,25 +168,21 @@ export function Chip({
         haptic();
         onPress?.();
       }}
-      style={[
-        styles.chip,
-        { borderColor: active ? tint : c.border, backgroundColor: active ? tint + '26' : c.surface },
-      ]}>
-      {icon && <Icon name={icon} size={14} color={active ? tint : c.textDim} />}
-      <T v="caption" color={active ? tint : c.textDim} style={{ fontFamily: font.bodyMed }}>
-        {label}
-      </T>
+      style={[styles.chip, { borderColor: active ? c.accent : c.border, backgroundColor: active ? c.accent : 'transparent' }]}>
+      {icon && <Icon name={icon} size={14} color={fg} />}
+      <Text style={{ fontFamily: font.bodyMed, fontSize: 13, color: fg }}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Badge({ label, color, icon }: { label: string; color: string; icon?: IconName }) {
+/** Small label. Pass a state colour (signal/success/danger) only when it IS a state. */
+export function Badge({ label, color, icon }: { label: string; color?: string; icon?: IconName }) {
+  const { c } = useTheme();
+  const col = color ?? c.textDim;
   return (
-    <View style={[styles.badge, { backgroundColor: color + '22' }]}>
-      {icon && <Icon name={icon} size={12} color={color} />}
-      <T v="label" color={color} style={{ letterSpacing: 0.4 }}>
-        {label}
-      </T>
+    <View style={[styles.badge, { borderColor: col === c.textDim || col === c.textMute ? c.border : col }]}>
+      {icon && <Icon name={icon} size={11} color={col} />}
+      <Text style={{ fontFamily: font.mono, fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase', color: col }}>{label}</Text>
     </View>
   );
 }
@@ -188,15 +196,8 @@ type BtnProps = Omit<PressableProps, 'style' | 'children'> & {
 };
 export function Button({ label, icon, kind = 'primary', loading, disabled, onPress, style, ...rest }: BtnProps) {
   const { c } = useTheme();
-  const fg = kind === 'primary' || kind === 'danger' ? '#fff' : kind === 'ghost' ? c.accent : c.text;
-  const inner = (
-    <Row gap={space.sm} style={{ justifyContent: 'center' }}>
-      {loading ? <ActivityIndicator color={fg} /> : icon && <Icon name={icon} size={18} color={fg} />}
-      <T v="title" color={fg}>
-        {label}
-      </T>
-    </Row>
-  );
+  const bg = kind === 'primary' ? c.accent : kind === 'danger' ? c.danger : 'transparent';
+  const fg = kind === 'primary' ? c.onAccent : kind === 'danger' ? '#fff' : c.text;
   return (
     <Pressable
       {...rest}
@@ -208,31 +209,31 @@ export function Button({ label, icon, kind = 'primary', loading, disabled, onPre
       }}
       style={({ pressed }) => [
         styles.btn,
-        kind === 'secondary' && { backgroundColor: c.surfaceHi, borderColor: c.border, borderWidth: 1 },
-        kind === 'danger' && { backgroundColor: c.danger },
-        (disabled || loading) && { opacity: 0.5 },
-        pressed && { opacity: 0.8 },
+        { backgroundColor: bg },
+        kind === 'secondary' && { borderColor: c.border, borderWidth: 1 },
+        (disabled || loading) && { opacity: 0.4 },
+        pressed && { opacity: 0.75 },
         style,
       ]}>
-      {kind === 'primary' ? (
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.btnGrad}>
-          {inner}
-        </LinearGradient>
-      ) : (
-        <View style={styles.btnGrad}>{inner}</View>
-      )}
+      <Row gap={space.sm} style={{ justifyContent: 'center' }}>
+        {loading ? <ActivityIndicator color={fg} /> : icon && <Icon name={icon} size={17} color={fg} />}
+        <Text style={{ fontFamily: font.bodyBold, fontSize: 15, color: fg }}>{label}</Text>
+      </Row>
     </Pressable>
   );
 }
 
+/** Mono uppercase section label with an optional right action. */
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   const { c } = useTheme();
   return (
-    <Row style={{ justifyContent: 'space-between', marginTop: space.sm }}>
-      <T v="h2">{title}</T>
+    <Row style={{ justifyContent: 'space-between', marginBottom: -space.sm }}>
+      <T v="label" mute>
+        {title}
+      </T>
       {action && (
         <Pressable onPress={onAction} hitSlop={12}>
-          <T v="caption" color={c.accent}>
+          <T v="caption" color={c.textDim} style={{ textDecorationLine: 'underline' }}>
             {action}
           </T>
         </Pressable>
@@ -244,8 +245,8 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
 export function Empty({ icon, title, body, children }: { icon: IconName; title: string; body?: string; children?: ReactNode }) {
   const { c } = useTheme();
   return (
-    <Card style={{ alignItems: 'center', paddingVertical: space.xxl }}>
-      <Icon name={icon} size={32} color={c.textMute} />
+    <View style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.sm }}>
+      <Icon name={icon} size={28} color={c.textMute} />
       <T v="title" center>
         {title}
       </T>
@@ -255,7 +256,7 @@ export function Empty({ icon, title, body, children }: { icon: IconName; title: 
         </T>
       )}
       {children}
-    </Card>
+    </View>
   );
 }
 
@@ -265,20 +266,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    minHeight: 36,
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    paddingHorizontal: 12,
+    minHeight: 34,
+    borderRadius: radius.sm,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
     alignSelf: 'flex-start',
   },
-  btn: { borderRadius: radius.md, overflow: 'hidden', minHeight: 50 },
-  btnGrad: { flex: 1, minHeight: 50, paddingHorizontal: space.lg, justifyContent: 'center' },
+  btn: { borderRadius: radius.sm, minHeight: 48, paddingHorizontal: space.lg, justifyContent: 'center' },
 });

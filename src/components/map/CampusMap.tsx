@@ -34,7 +34,7 @@ export function CampusMap(props: CampusMapProps) {
 }
 
 function TileMap({ pois, selected, onSelect, onDeselect, fitKey, insets = { top: 150, bottom: 120 } }: CampusMapProps) {
-  const { dark } = useTheme();
+  const { c, dark } = useTheme();
   const ref = useRef<MapView>(null);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ function TileMap({ pois, selected, onSelect, onDeselect, fitKey, insets = { top:
           identifier={p.id}
           coordinate={{ latitude: p.lat, longitude: p.lng }}
           title={shortLabel(p)}
-          pinColor={poiColor(p.type)}
+          pinColor={poiColor(p.type, c)}
           onPress={(e) => {
             e.stopPropagation();
             onSelect(p);

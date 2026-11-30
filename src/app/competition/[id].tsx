@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResultsView } from '@/components/ResultsView';
 import { SlotRow } from '@/components/SlotRow';
-import { Badge, Button, Card, Chip, Empty, Icon, Row, SectionHeader, T } from '@/components/ui';
+import { Badge, Button, Card, Chip, Empty, Glass, Icon, Row, SectionHeader, T } from '@/components/ui';
 import { catalogFor, useLiveSlots } from '@/data';
 import { eventIdFor, friendlyError, TEAM_CODE_RE } from '@/lib/registrations';
 import { backend } from '@/services/backend';
 import { passVerified, useSession } from '@/store/session';
-import { categoryColor, font, radius, space, useTheme } from '@/theme';
+import { font, radius, space, useTheme } from '@/theme';
 
 type Mode = 'solo' | 'create' | 'join';
 
@@ -31,16 +31,18 @@ export default function CompetitionDetail() {
       </View>
     );
   }
-  const accent = categoryColor[item.category] ?? c.accent;
+  const accent = c.textDim;
   const rounds = slots.filter((s) => s.eventId === item.id);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}>
-      <View style={[styles.hero, { paddingTop: insets.top + space.md, backgroundColor: accent + '22' }]}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/competitions'))} hitSlop={12} style={[styles.back, { backgroundColor: c.surface }]} accessibilityLabel="Back">
-          <Icon name="chevron-back" size={22} />
+      <View style={[styles.hero, { paddingTop: insets.top + space.md, borderBottomColor: c.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/competitions'))} hitSlop={12} accessibilityLabel="Back" style={{ alignSelf: 'flex-start', marginBottom: space.sm }}>
+          <Glass radius={20} interactive style={styles.back}>
+            <Icon name="chevron-back" size={22} />
+          </Glass>
         </Pressable>
-        <Badge label={item.category} color={accent} />
+        <T v="label" mute>{item.category}</T>
         <T v="hero">{item.name}</T>
         <T v="body" dim>
           {item.line}
@@ -162,7 +164,7 @@ function RegisterCard({ itemId }: { itemId: string }) {
   if (!item.open) return <Card><T v="title">Registration is closed.</T></Card>;
   if (!user || !profile)
     return (
-      <Card accent={c.accent}>
+      <Card>
         <T v="title">Sign in to register</T>
         <T v="caption" dim>
           Use the same Google account as techkriti.org. Your registrations sync across both.
@@ -211,7 +213,7 @@ function RegisterCard({ itemId }: { itemId: string }) {
   }
 
   return (
-    <Card accent={current ? c.success : c.accent}>
+    <Card accent={current ? c.success : undefined}>
       {item.types && (
         <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
           {item.types.map((t) => (

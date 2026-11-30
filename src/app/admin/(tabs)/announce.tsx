@@ -119,7 +119,7 @@ export default function Announce() {
             <T v="label" mute>
               Preview
             </T>
-            <Badge label={alert ? 'Alert' : 'Info'} color={alert ? c.warning : c.accent2} />
+            <Badge label={alert ? 'Alert' : 'Info'} color={alert ? c.signal : undefined} />
             <T v="title">{title}</T>
             <T v="caption" dim>
               {body}
@@ -144,7 +144,7 @@ export default function Announce() {
           <Row style={{ justifyContent: 'space-between' }}>
             <Row gap={6}>
               {a.pinned && <Icon name="pin" size={14} color={c.warning} />}
-              <Badge label={a.type} color={a.type === 'ALERT' ? c.warning : c.accent2} />
+              <Badge label={a.type} color={a.type === 'ALERT' ? c.signal : undefined} />
               <T v="caption" mute>
                 {istTime(a.createdAt)}
               </T>

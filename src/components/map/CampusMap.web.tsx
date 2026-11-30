@@ -62,7 +62,7 @@ export function CampusMap({ pois, selected, onSelect, onDeselect, fitKey, insets
         radius: active ? 11 : p.type === 'venue' ? 8 : 6,
         color: active ? c.text : c.bg,
         weight: 2,
-        fillColor: poiColor(p.type),
+        fillColor: poiColor(p.type, c),
         fillOpacity: 1,
         bubblingMouseEvents: false,
       });

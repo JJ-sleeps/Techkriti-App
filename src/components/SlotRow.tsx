@@ -1,61 +1,79 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Badge, Card, haptic, Icon, Row, T } from '@/components/ui';
+import { haptic, Icon, Row, StatusPill, T } from '@/components/ui';
 import { catalogFor, venueName } from '@/data';
 import { istTime, relative } from '@/lib/clock';
 import { statusMeta, type LiveSlot } from '@/lib/schedule';
 import { usePrefs } from '@/store/prefs';
-import { categoryColor, font, space, useTheme, type Palette } from '@/theme';
+import { space, useTheme, type Palette } from '@/theme';
 
+/** Colour only for states that need attention. */
 export function toneColor(c: Palette, tone: (typeof statusMeta)[keyof typeof statusMeta]['tone']) {
-  return { success: c.success, warning: c.warning, danger: c.danger, mute: c.textMute, accent: c.accent }[tone];
+  return { success: c.signal, warning: c.signal, danger: c.danger, mute: c.textMute, accent: c.textDim }[tone];
+}
+
+/** Short, scannable status: LIVE / +20M LATE / MOVED / ENDED. */
+export function statusLabel(slot: LiveSlot) {
+  if (slot.status === 'live') return 'Live';
+  if (slot.status === 'delayed') return slot.delayMin ? `+${slot.delayMin} min late` : 'Delayed';
+  if (slot.status === 'venue_changed') return 'Venue moved';
+  return statusMeta[slot.status].label;
 }
 
 export function StatusBadge({ slot }: { slot: LiveSlot }) {
   const { c } = useTheme();
-  const m = statusMeta[slot.status];
-  const label =
-    slot.status === 'delayed' && slot.delayMin ? `Delayed ${slot.delayMin}m` : slot.status === 'live' ? '● Live' : m.label;
-  return <Badge label={label} color={toneColor(c, m.tone)} />;
+  return <StatusPill label={statusLabel(slot)} color={toneColor(c, statusMeta[slot.status].tone)} />;
 }
 
+/** One schedule line: time column, title + venue, star. Hairline divider below. */
 export function SlotRow({ slot, now, mine }: { slot: LiveSlot; now: number; mine?: boolean }) {
   const { c } = useTheme();
   const starred = usePrefs((s) => s.starred.includes(slot.id));
   const toggleStar = usePrefs((s) => s.toggleStar);
   const item = catalogFor(slot.eventId);
-  const accent = (item && categoryColor[item.category]) || c.accent;
   const ended = slot.status === 'ended' || slot.status === 'cancelled';
+  const live = slot.status === 'live';
+  const changed = slot.status === 'delayed' || slot.status === 'venue_changed' || slot.status === 'cancelled';
 
   return (
-    <Card
-      onPress={item ? () => router.push({ pathname: '/competition/[id]', params: { id: item.id } }) : undefined}
-      style={[styles.card, ended && { opacity: 0.5 }]}>
-      <View style={[styles.rail, { backgroundColor: accent }]} />
+    <Pressable
+      disabled={!item}
+      onPress={() => {
+        if (!item) return;
+        haptic();
+        router.push({ pathname: '/competition/[id]', params: { id: item.id } });
+      }}
+      style={({ pressed }) => [styles.row, { borderBottomColor: c.border }, pressed && { backgroundColor: c.surface }, ended && { opacity: 0.45 }]}>
       <View style={styles.time}>
-        <T v="title" style={{ fontFamily: font.display }}>
+        <T v="monoLg" color={live ? c.signal : c.text}>
           {istTime(slot.startMs)}
         </T>
-        <T v="caption" mute>
+        <T v="mono" mute style={{ fontSize: 11 }}>
           {istTime(slot.endMs)}
         </T>
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Row gap={6} style={{ flexWrap: 'wrap' }}>
-          <StatusBadge slot={slot} />
-          {mine && <Badge label="Registered" color={c.accent} icon="checkmark-circle" />}
-        </Row>
+      <View style={{ flex: 1, gap: 3 }}>
         <T v="title" numberOfLines={2}>
           {slot.title}
-          {slot.round ? <T v="body" dim>{`  ·  ${slot.round}`}</T> : null}
+          {slot.round ? <T v="body" dim>{` — ${slot.round}`}</T> : null}
         </T>
-        <Row gap={4}>
-          <Icon name="location-outline" size={13} color={slot.status === 'venue_changed' ? c.warning : c.textDim} />
-          <T v="caption" color={slot.status === 'venue_changed' ? c.warning : c.textDim} numberOfLines={1}>
-            {venueName(slot.venue)}
-            {slot.status !== 'live' && !ended ? `  ·  ${relative(slot.startMs, now)}` : ''}
-          </T>
+        <T v="caption" color={slot.status === 'venue_changed' ? c.signal : c.textDim} numberOfLines={1}>
+          {venueName(slot.venue)}
+        </T>
+        <Row gap={space.md} style={{ flexWrap: 'wrap', marginTop: 2 }}>
+          {live || changed || ended ? (
+            <StatusBadge slot={slot} />
+          ) : (
+            <T v="mono" mute style={{ fontSize: 11 }}>
+              {relative(slot.startMs, now)}
+            </T>
+          )}
+          {mine && (
+            <T v="mono" dim style={{ fontSize: 11 }}>
+              ✓ REGISTERED
+            </T>
+          )}
         </Row>
       </View>
       <Pressable
@@ -67,15 +85,20 @@ export function SlotRow({ slot, now, mine }: { slot: LiveSlot; now: number; mine
           toggleStar(slot.id);
         }}
         style={styles.star}>
-        <Icon name={starred ? 'star' : 'star-outline'} size={22} color={starred ? c.warning : c.textMute} />
+        <Icon name={starred ? 'bookmark' : 'bookmark-outline'} size={20} color={starred ? c.text : c.textMute} />
       </Pressable>
-    </Card>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg + 4, overflow: 'hidden' },
-  rail: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
-  time: { width: 52 },
-  star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: space.md,
+    paddingVertical: space.md + 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  time: { width: 56, paddingTop: 1 },
+  star: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginTop: -8 },
 });

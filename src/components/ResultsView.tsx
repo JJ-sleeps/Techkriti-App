@@ -1,12 +1,10 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Badge, Card, Icon, Row, T } from '@/components/ui';
+import { Card, Icon, Row, StatusPill, T } from '@/components/ui';
 import { catalogFor } from '@/data';
 import { istTime } from '@/lib/clock';
 import { font, radius, space, useTheme } from '@/theme';
 import type { Match, ResultDoc } from '@/types';
-
-const MEDAL = ['#F5C542', '#C0C7D1', '#CD7F32'];
 
 export function resultTitle(r: ResultDoc) {
   const name = catalogFor(`competition:${r.eventKey}`)?.name ?? catalogFor(`hackathon:${r.eventKey}`)?.name ?? r.eventKey;
@@ -22,7 +20,7 @@ export function ResultsView({ r, showTitle }: { r: ResultDoc; showTitle?: boolea
         <T v="title" style={{ flex: 1 }} numberOfLines={1}>
           {showTitle ? resultTitle(r) : (r.label ?? 'Results')}
         </T>
-        <Badge label={r.final ? 'Final' : 'Live'} color={r.final ? c.success : c.warning} icon={r.final ? 'trophy' : 'radio'} />
+        <StatusPill label={r.final ? 'Final' : 'Live'} color={r.final ? c.textDim : c.signal} />
       </Row>
       <T v="caption" mute>
         Updated {istTime(r.updatedAt)}
@@ -39,9 +37,9 @@ export function ResultsView({ r, showTitle }: { r: ResultDoc; showTitle?: boolea
                   borderRadius: 14,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: s.rank <= 3 ? MEDAL[s.rank - 1] + '33' : c.surfaceHi,
+                  borderWidth: StyleSheet.hairlineWidth, borderColor: s.rank === 1 ? c.text : c.border,
                 }}>
-                <T v="caption" color={s.rank <= 3 ? MEDAL[s.rank - 1] : c.textDim} style={{ fontFamily: font.bodyBold }}>
+                <T v="caption" color={s.rank === 1 ? c.text : c.textDim} style={{ fontFamily: font.monoBold }}>
                   {s.rank}
                 </T>
               </View>
@@ -76,7 +74,7 @@ function MatchRow({ m }: { m: Match }) {
   const { c } = useTheme();
   const side = (name: string, won: boolean, lost: boolean) => (
     <Row gap={4} style={{ flex: 1 }}>
-      {won && <Icon name="checkmark-circle" size={14} color={c.success} />}
+      {won && <Icon name="checkmark" size={14} color={c.text} />}
       <T v="body" numberOfLines={1} color={won ? c.text : lost ? c.textMute : c.textDim} style={{ fontFamily: won ? font.bodyBold : font.body, flexShrink: 1 }}>
         {name}
       </T>

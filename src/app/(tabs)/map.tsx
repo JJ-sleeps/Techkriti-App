@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CampusMap } from '@/components/map/CampusMap';
 import { directionsUrl, LAYERS, POI_ICON } from '@/components/map/shared';
 import { StatusBadge } from '@/components/SlotRow';
-import { Badge, Button, Card, Chip, Icon, Row, T } from '@/components/ui';
+import { Badge, Button, Glass, Icon, Row, T } from '@/components/ui';
 import { poiById, pois, useLiveSlots } from '@/data';
 import { istTime } from '@/lib/clock';
 import { useSession } from '@/store/session';
@@ -61,13 +61,14 @@ export default function MapScreen() {
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
         <Row>
-          <Row style={[styles.search, { flex: 1, backgroundColor: c.surface, borderColor: c.border }]}>
-            <Icon name="search" size={18} color={c.textMute} />
+          <Glass radius={24} style={{ flex: 1 }}>
+          <Row style={styles.search}>
+            <Icon name="search" size={18} color={c.textDim} />
             <TextInput
               value={q}
               onChangeText={setQ}
               placeholder='Search "L7", "Hall 12", "Chai"'
-              placeholderTextColor={c.textMute}
+              placeholderTextColor={c.textDim}
               accessibilityLabel="Search places"
               style={{ flex: 1, minWidth: 0, color: c.text, fontFamily: font.body, fontSize: 15, minHeight: 46 }}
             />
@@ -77,24 +78,38 @@ export default function MapScreen() {
               </Pressable>
             )}
           </Row>
+          </Glass>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Show whole campus"
             onPress={() => {
               setSelected(null);
               setFitKey((k) => k + 1);
-            }}
-            style={[styles.round, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <Icon name="scan-outline" size={20} color={c.text} />
+            }}>
+            {({ pressed }) => (
+              <Glass radius={24} interactive style={[styles.round, pressed && { opacity: 0.7 }]}>
+                <Icon name="scan-outline" size={20} color={c.text} />
+              </Glass>
+            )}
           </Pressable>
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-          {LAYERS.map((l) => (
-            <Chip key={l.key} label={l.label} icon={l.icon} active={layers.has(l.key)} onPress={() => toggle(l.key)} />
-          ))}
+          {LAYERS.map((l) => {
+            const on = layers.has(l.key);
+            return (
+              <Pressable key={l.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggle(l.key)}>
+                <Glass radius={18} strong={on} style={styles.glassChip}>
+                  <Icon name={l.icon} size={14} color={on ? c.text : c.textDim} />
+                  <T v="caption" color={on ? c.text : c.textDim} style={{ fontFamily: font.bodyMed }}>
+                    {l.label}
+                  </T>
+                </Glass>
+              </Pressable>
+            );
+          })}
         </ScrollView>
         {q.trim() !== '' && (
-          <Card style={{ maxHeight: 240, padding: space.sm }}>
+          <Glass radius={20} style={{ maxHeight: 260, padding: space.sm }}>
             <ScrollView>
               {visible.length === 0 && (
                 <T v="caption" dim style={{ padding: space.sm }}>
@@ -119,7 +134,7 @@ export default function MapScreen() {
                 </Pressable>
               ))}
             </ScrollView>
-          </Card>
+          </Glass>
         )}
       </View>
 
@@ -132,8 +147,8 @@ export default function MapScreen() {
   );
 }
 
-// Above the tab bar AND the floating Pass button.
-const SHEET_BOTTOM = 156;
+// Just above the floating glass tab bar (TAB_BAR_HEIGHT 64 + gaps).
+const SHEET_BOTTOM = 92;
 
 const CROWD: Record<Crowd, { label: string; key: 'success' | 'warning' | 'danger' }> = {
   green: { label: 'Free', key: 'success' },
@@ -148,7 +163,7 @@ function PoiSheet({ poi, onClose }: { poi: Poi; onClose: () => void }) {
   const here = slots.filter((s) => s.venue === poi.id && s.status !== 'ended' && s.status !== 'cancelled').slice(0, 3);
 
   return (
-    <Card style={{ gap: space.sm }}>
+    <Glass radius={24} style={{ gap: space.sm, padding: space.lg }}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h2">{poi.name}</T>
@@ -187,13 +202,14 @@ function PoiSheet({ poi, onClose }: { poi: Poi; onClose: () => void }) {
         </T>
       )}
       <Button label="Walking directions" icon="navigate" onPress={() => Linking.openURL(directionsUrl(poi))} />
-    </Card>
+    </Glass>
   );
 }
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.sm },
-  search: { borderRadius: radius.md, paddingHorizontal: space.md, borderWidth: 1 },
-  round: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  search: { paddingHorizontal: space.lg },
+  glassChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36 },
+  round: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: space.lg, right: space.lg, maxWidth: 560, alignSelf: 'center' },
 });

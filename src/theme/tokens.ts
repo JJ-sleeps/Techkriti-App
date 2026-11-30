@@ -1,62 +1,70 @@
-// Design tokens. Swap these (or drive them from Remote Config) once the
-// official Techkriti'27 brand is released. Screens never hard-code colours.
+// "Programme" tokens (docs/DESIGN.md). Greys + ONE signal colour.
+// Colour means state (live / changed / error / valid), never decoration.
 
 export const palette = {
   dark: {
-    bg: '#0A0A0F',
-    surface: '#13131B',
-    surfaceHi: '#1C1C27',
-    border: '#2A2A38',
-    text: '#F4F4F8',
-    textDim: '#A3A3B5',
-    textMute: '#6E6E82',
-    accent: '#7C5CFF',
-    accent2: '#00D4FF',
-    success: '#22C55E',
-    warning: '#F5B300',
-    danger: '#FF4D5E',
-    admin: '#FF3B5C',
+    bg: '#0B0B0C',
+    surface: '#131314',
+    surfaceHi: '#1B1B1D',
+    border: '#262628',
+    // High-contrast text: hierarchy comes from size/weight, not washed-out greys.
+    text: '#F5F5F5',
+    textDim: '#D0D0D2',
+    textMute: '#9C9CA0',
+    /** Emphasis = the text colour itself (inverted buttons, selected chips). */
+    accent: '#F5F5F5',
+    /** Liquid-glass fallback tint (Android/web) and its light edge. */
+    glassFill: 'rgba(38,38,42,0.55)',
+    glassEdge: 'rgba(255,255,255,0.16)',
+    /** Kept for API compatibility: maps to dim grey. */
+    accent2: '#D0D0D2',
+    /** The one signal colour: live, now, changed, unread. */
+    signal: '#FF5B1F',
+    success: '#4CC38A',
+    warning: '#FF5B1F',
+    danger: '#F2555A',
+    admin: '#F2555A',
+    /** Text on an inverted (accent) surface. */
+    onAccent: '#0B0B0C',
   },
   light: {
-    bg: '#F6F6FA',
+    bg: '#F6F5F2',
     surface: '#FFFFFF',
-    surfaceHi: '#EEEEF5',
-    border: '#DCDCE6',
-    text: '#0E0E16',
-    textDim: '#4A4A5C',
-    textMute: '#7A7A8C',
-    accent: '#5B3BF0',
-    accent2: '#0096C7',
-    success: '#16A34A',
-    warning: '#B98500',
-    danger: '#E11D48',
-    admin: '#E11D48',
+    surfaceHi: '#EEEDE9',
+    border: '#DEDCD6',
+    text: '#0F0F10',
+    textDim: '#2E2E31',
+    textMute: '#636367',
+    accent: '#0F0F10',
+    glassFill: 'rgba(255,255,255,0.62)',
+    glassEdge: 'rgba(255,255,255,0.9)',
+    accent2: '#2E2E31',
+    signal: '#E8490F',
+    success: '#1F8A57',
+    warning: '#E8490F',
+    danger: '#D63A3F',
+    admin: '#D63A3F',
+    onAccent: '#F6F5F2',
   },
 } as const;
 
 export type Palette = { [K in keyof (typeof palette)['dark']]: string };
 
-export const gradient = ['#7C5CFF', '#00D4FF'] as const;
+/** @deprecated decorative gradients are gone; kept so old imports compile (flat). */
+export const gradient = ['#EDEDED', '#EDEDED'] as const;
 
-export const radius = { sm: 10, md: 16, lg: 24, pill: 999 } as const;
+export const radius = { sm: 8, md: 10, lg: 12, pill: 999 } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
 export const font = {
-  display: 'SpaceGrotesk_700Bold',
-  displayMed: 'SpaceGrotesk_500Medium',
-  body: 'Inter_400Regular',
-  bodyMed: 'Inter_500Medium',
-  bodyBold: 'Inter_700Bold',
+  display: 'IBMPlexSans_600SemiBold',
+  displayMed: 'IBMPlexSans_500Medium',
+  body: 'IBMPlexSans_400Regular',
+  bodyMed: 'IBMPlexSans_500Medium',
+  bodyBold: 'IBMPlexSans_600SemiBold',
+  mono: 'IBMPlexMono_400Regular',
+  monoBold: 'IBMPlexMono_500Medium',
 } as const;
 
-// Per-category accent colours (from the website's data.ts `accent`, to be synced).
-export const categoryColor: Record<string, string> = {
-  Robogames: '#FF6B35',
-  Coding: '#00D4FF',
-  'AI/ML': '#A855F7',
-  Takeoff: '#38BDF8',
-  Business: '#F5B300',
-  Design: '#EC4899',
-  Gaming: '#22C55E',
-  Misc: '#94A3B8',
-};
+/** @deprecated categories are no longer colour-coded. */
+export const categoryColor: Record<string, string> = {};

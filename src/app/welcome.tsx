@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -8,12 +7,12 @@ import { Button, Icon, Row, T, type IconName } from '@/components/ui';
 import { friendlyError } from '@/lib/registrations';
 import { backend } from '@/services/backend';
 import { usePrefs } from '@/store/prefs';
-import { gradient, radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 const SLIDES: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'flash', title: 'Your fest, live', body: 'Delays, venue changes and results the moment they happen.' },
-  { icon: 'star', title: 'Your own timeline', body: 'Star events, get “leave now” reminders, and see clashes before they happen.' },
-  { icon: 'qr-code', title: 'Pass in your pocket', body: 'Register, build teams and show your Festival Pass, even offline.' },
+  { icon: 'pulse-outline', title: 'Your fest, live', body: 'Delays, venue changes and results the moment they happen.' },
+  { icon: 'bookmark-outline', title: 'Your own timeline', body: 'Save events, get “leave now” reminders, and see clashes before they happen.' },
+  { icon: 'qr-code-outline', title: 'Pass in your pocket', body: 'Register, build teams and show your Festival Pass, even offline.' },
 ];
 
 export default function Welcome() {
@@ -42,25 +41,28 @@ export default function Welcome() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl, paddingHorizontal: space.xl }}>
-      <T v="label" color={c.accent2}>
-        Techkriti’27 · IIT Kanpur
-      </T>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T v="label" mute>
+          Techkriti’27 — IIT Kanpur
+        </T>
+        <T v="mono" mute>
+          {String(i + 1).padStart(2, '0')}/{String(SLIDES.length).padStart(2, '0')}
+        </T>
+      </Row>
       <View style={styles.center}>
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orb}>
-          <Icon name={slide.icon} size={56} color="#fff" />
-        </LinearGradient>
-        <T v="hero" center>
+        <Icon name={slide.icon} size={28} color={c.textDim} />
+        <T v="hero" style={{ fontSize: 48, lineHeight: 52, letterSpacing: -1.6 }}>
           {slide.title}
         </T>
-        <T v="body" dim center style={{ maxWidth: 320 }}>
+        <T v="body" dim style={{ maxWidth: 340, fontSize: 17, lineHeight: 25 }}>
           {slide.body}
         </T>
-        <Row gap={6} style={{ marginTop: space.md }}>
+        <Row gap={6} style={{ marginTop: space.lg }}>
           {SLIDES.map((_, k) => (
             <View
               key={k}
               onTouchEnd={() => setI(k)}
-              style={{ height: 6, width: k === i ? 22 : 6, borderRadius: 3, backgroundColor: k === i ? c.accent : c.border }}
+              style={{ height: 2, width: 28, backgroundColor: k <= i ? c.text : c.border }}
             />
           ))}
         </Row>
@@ -95,6 +97,5 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
-  orb: { width: 132, height: 132, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.lg },
+  center: { flex: 1, justifyContent: 'center', gap: space.lg },
 });

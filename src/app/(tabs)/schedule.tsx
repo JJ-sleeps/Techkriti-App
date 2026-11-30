@@ -1,19 +1,23 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { EmergencyBanner } from '@/components/EmergencyBanner';
 import { SlotRow } from '@/components/SlotRow';
-import { Card, Chip, Empty, Icon, Row, Screen, T } from '@/components/ui';
+import { Card, Chip, Empty, haptic, Icon, Row, Screen, ScreenHeader, T } from '@/components/ui';
 import { useLiveSlots } from '@/data';
 import { FEST_DAYS, festDayOf, istTime } from '@/lib/clock';
 import { findClashes } from '@/lib/schedule';
 import { usePrefs } from '@/store/prefs';
 import { useSession } from '@/store/session';
-import { space, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
+
+const styles = StyleSheet.create({
+  day: { flex: 1, alignItems: 'center', paddingVertical: space.sm + 2, borderRadius: radius.sm, gap: 1, borderWidth: StyleSheet.hairlineWidth },
+});
 
 const FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'mine', label: 'My Timeline', icon: 'star' as const },
+  { key: 'mine', label: 'My Timeline', icon: 'bookmark-outline' as const },
   { key: 'competition', label: 'Competitions' },
   { key: 'hackathon', label: 'Hackathons' },
   { key: 'summit', label: 'Talks & Summits' },
@@ -47,22 +51,26 @@ export default function Schedule() {
 
   return (
     <Screen>
-      <T v="h1">Schedule</T>
+      <ScreenHeader eyebrow={`${mineIds.size} in my timeline`} title="Schedule" />
       <EmergencyBanner />
 
       <Row gap={space.sm}>
         {FEST_DAYS.map((d, i) => {
           const active = day === i + 1;
+          const today = festDayOf(now) === i + 1;
           return (
-            <Card
+            <Pressable
               key={d}
-              onPress={() => setDay(i + 1)}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: space.md, backgroundColor: active ? c.accent : c.surface, gap: 0 }}>
-              <T v="label" color={active ? '#fff' : c.textMute}>{`Day ${i + 1}`}</T>
-              <T v="h2" color={active ? '#fff' : c.text}>
-                {Number(d.slice(8))}
-              </T>
-            </Card>
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`Day ${i + 1}, ${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`}
+              onPress={() => {
+                haptic();
+                setDay(i + 1);
+              }}
+              style={[styles.day, { backgroundColor: active ? c.accent : 'transparent', borderColor: active ? c.accent : c.border }]}>
+              <DayLabel d={d} i={i} active={active} today={today} />
+            </Pressable>
           );
         })}
       </Row>
@@ -74,9 +82,9 @@ export default function Schedule() {
       </ScrollView>
 
       {clashes.length > 0 && (
-        <Card accent={c.danger} style={{ backgroundColor: c.danger + '14' }}>
+        <Card accent={c.danger}>
           <Row gap={6}>
-            <Icon name="warning" size={18} color={c.danger} />
+            <Icon name="warning-outline" size={18} color={c.danger} />
             <T v="title" color={c.danger}>
               {clashes.length === 1 ? 'Clash in your timeline' : `${clashes.length} clashes in your timeline`}
             </T>
@@ -91,17 +99,17 @@ export default function Schedule() {
 
       {visible.length === 0 ? (
         <Empty
-          icon={filter === 'mine' ? 'star-outline' : 'calendar-outline'}
-          title={filter === 'mine' ? 'Nothing starred for this day' : 'Nothing here yet'}
-          body={filter === 'mine' ? 'Tap ☆ on any event to add it to your timeline.' : 'Try another day or filter.'}
+          icon={filter === 'mine' ? 'bookmark-outline' : 'calendar-clear-outline'}
+          title={filter === 'mine' ? 'Nothing saved for this day' : 'Nothing here yet'}
+          body={filter === 'mine' ? 'Tap the bookmark on any event to add it to your timeline.' : 'Try another day or filter.'}
         />
       ) : (
-        <View style={{ gap: space.md }}>
+        <View style={{ marginTop: -space.md }}>
           {visible.map((s, i) => {
             const prev = visible[i - 1];
             const showNow = day === festDayOf(now) && s.startMs > now && (!prev || prev.startMs <= now);
             return (
-              <View key={s.id} style={{ gap: space.md }}>
+              <View key={s.id}>
                 {showNow && <NowLine time={istTime(now)} />}
                 <SlotRow slot={s} now={now} mine={!!s.eventId && registeredEventIds.has(s.eventId)} />
               </View>
@@ -113,15 +121,33 @@ export default function Schedule() {
   );
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function DayLabel({ d, i, active, today }: { d: string; i: number; active?: boolean; today?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <>
+      <T v="eyebrow" color={active ? c.onAccent : today ? c.signal : c.textMute} style={{ fontSize: 10 }}>
+        {today ? 'Today' : `Day ${i + 1}`}
+      </T>
+      <T v="monoLg" color={active ? c.onAccent : c.text}>
+        {d.slice(8)}
+      </T>
+      <T v="mono" color={active ? c.onAccent : c.textMute} style={{ fontSize: 10 }}>
+        {MONTHS[Number(d.slice(5, 7)) - 1].toUpperCase()}
+      </T>
+    </>
+  );
+}
+
 function NowLine({ time }: { time: string }) {
   const { c } = useTheme();
   return (
-    <View accessible accessibilityLabel={`Now, ${time}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.danger }} />
-      <T v="label" color={c.danger}>
-        Now · {time}
+    <View accessible accessibilityLabel={`Now, ${time}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: space.sm }}>
+      <T v="eyebrow" color={c.signal}>
+        Now {time}
       </T>
-      <View style={{ flex: 1, height: 1.5, backgroundColor: c.danger }} />
+      <View style={{ flex: 1, height: 1, backgroundColor: c.signal }} />
     </View>
   );
 }

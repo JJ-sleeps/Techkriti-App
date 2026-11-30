@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Switch, View } from 'react-native';
 
-import { Badge, Button, Card, Chip, Empty, Icon, Row, Screen, SectionHeader, T } from '@/components/ui';
+import { Badge, Button, Card, Chip, Empty, Icon, Row, Screen, ScreenHeader, SectionHeader, T } from '@/components/ui';
 import { catalogFor } from '@/data';
 import { isFakeClock } from '@/lib/clock';
 import { backend } from '@/services/backend';
 import { usePrefs } from '@/store/prefs';
 import { passVerified, useSession } from '@/store/session';
-import { font, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export default function Profile() {
   const { c } = useTheme();
@@ -21,7 +21,7 @@ export default function Profile() {
 
   return (
     <Screen>
-      <T v="h1">Me</T>
+      <ScreenHeader eyebrow={profile ? profile.tkId : 'Guest'} title="Me" />
 
       {!user || !profile ? (
         <Card accent={c.accent}>
@@ -43,7 +43,7 @@ export default function Profile() {
           <Card>
             <Row gap={space.md}>
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="h2" color="#fff">
+                <T v="h2" color={c.onAccent}>
                   {profile.name.slice(0, 1).toUpperCase()}
                 </T>
               </View>
@@ -59,7 +59,7 @@ export default function Profile() {
                 <T v="label" mute>
                   Techkriti ID
                 </T>
-                <T v="title" selectable style={{ fontFamily: font.display, letterSpacing: 1 }}>
+                <T v="monoLg" selectable style={{ fontSize: 17 }}>
                   {profile.tkId}
                 </T>
               </View>
@@ -107,8 +107,8 @@ export default function Profile() {
                     </T>
                     <Badge label={r.status} color={r.status === 'confirmed' ? c.success : r.status === 'cancelled' ? c.danger : c.warning} />
                   </Row>
-                  <T v="caption" dim>
-                    {r.mode === 'team' ? `Team code ${r.teamId}` : 'Individual'}
+                  <T v={r.mode === 'team' ? 'mono' : 'caption'} dim>
+                    {r.mode === 'team' ? `TEAM ${r.teamId}` : 'Individual'}
                   </T>
                 </Card>
               );

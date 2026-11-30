@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/ui';
+import type { Palette } from '@/theme';
 import type { Poi, PoiType } from '@/types';
 
 export type CampusMapProps = {
@@ -13,6 +14,39 @@ export type CampusMapProps = {
   insets?: { top: number; bottom: number };
 };
 
+export const LAYERS: { key: 'venue' | 'eatery' | 'essential'; label: string; icon: IconName; types: PoiType[] }[] = [
+  { key: 'venue', label: 'Venues', icon: 'flag-outline', types: ['venue'] },
+  { key: 'eatery', label: 'Food', icon: 'restaurant-outline', types: ['eatery'] },
+  {
+    key: 'essential',
+    label: 'Essentials',
+    icon: 'medical-outline',
+    types: ['medical', 'atm', 'washroom', 'water', 'helpdesk', 'parking', 'gate', 'hall', 'shuttle'],
+  },
+];
+
+export const POI_ICON: Record<PoiType, IconName> = {
+  venue: 'flag-outline',
+  eatery: 'restaurant-outline',
+  atm: 'card-outline',
+  medical: 'medical-outline',
+  washroom: 'man-outline',
+  water: 'water-outline',
+  helpdesk: 'information-circle-outline',
+  parking: 'car-outline',
+  gate: 'enter-outline',
+  hall: 'bed-outline',
+  shuttle: 'bus-outline',
+};
+
+/** The one place colour is functional (docs/DESIGN.md): venue = text, food = signal, medical = red, rest = grey. */
+export function poiColor(t: PoiType, c: Palette) {
+  if (t === 'venue') return c.text;
+  if (t === 'eatery') return c.signal;
+  if (t === 'medical') return c.danger;
+  return c.textMute;
+}
+
 /** POIs to frame when fitting the view: drops far-out ones (Main Gate on NH34, airstrip)
  *  so the core campus fills the phone screen. Falls back to all if that leaves nothing. */
 export function fitTargets(pois: Poi[], center: { lat: number; lng: number }, maxMeters = 900) {
@@ -24,39 +58,7 @@ export function fitTargets(pois: Poi[], center: { lat: number; lng: number }, ma
   return near.length ? near : pois;
 }
 
-export const shortLabel =(p: Poi) => p.aliases?.[0] ?? p.name.split(' (')[0];
-
-export const LAYERS: { key: 'venue' | 'eatery' | 'essential'; label: string; icon: IconName; types: PoiType[] }[] = [
-  { key: 'venue', label: 'Venues', icon: 'flag', types: ['venue'] },
-  { key: 'eatery', label: 'Food', icon: 'fast-food', types: ['eatery'] },
-  {
-    key: 'essential',
-    label: 'Essentials',
-    icon: 'medkit',
-    types: ['medical', 'atm', 'washroom', 'water', 'helpdesk', 'parking', 'gate', 'hall', 'shuttle'],
-  },
-];
-
-export const POI_ICON: Record<PoiType, IconName> = {
-  venue: 'flag',
-  eatery: 'fast-food',
-  atm: 'card',
-  medical: 'medkit',
-  washroom: 'man',
-  water: 'water',
-  helpdesk: 'information-circle',
-  parking: 'car',
-  gate: 'enter',
-  hall: 'bed',
-  shuttle: 'bus',
-};
-
-export function poiColor(t: PoiType) {
-  if (t === 'venue') return '#7C5CFF';
-  if (t === 'eatery') return '#F5B300';
-  if (t === 'medical') return '#FF4D5E';
-  return '#00D4FF';
-}
+export const shortLabel = (p: Poi) => p.aliases?.[0] ?? p.name.split(' (')[0];
 
 export const directionsUrl = (p: Poi) =>
   `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
