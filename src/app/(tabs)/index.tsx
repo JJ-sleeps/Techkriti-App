@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { EmergencyBanner } from '@/components/EmergencyBanner';
+import { resultTitle } from '@/components/ResultsView';
 import { SlotRow, StatusBadge } from '@/components/SlotRow';
 import { Badge, Button, Card, Icon, Row, Screen, SectionHeader, T, type IconName } from '@/components/ui';
 import { useLiveSlots, venueName } from '@/data';
@@ -90,6 +91,8 @@ export default function Home() {
         </>
       )}
 
+      <LatestResults />
+
       {upNext.length > 0 && (
         <>
           <SectionHeader title="Up next" />
@@ -156,6 +159,41 @@ function MyNextCard({ slotId }: { slotId: string }) {
         style={{ marginTop: space.sm }}
       />
     </LinearGradient>
+  );
+}
+
+/** Spectator hook: the two most recently updated results. */
+function LatestResults() {
+  const { c } = useTheme();
+  const results = useSession((s) => s.results);
+  const latest = Object.values(results)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 2);
+  if (latest.length === 0) return null;
+  return (
+    <>
+      <SectionHeader title="Latest results" />
+      {latest.map((r) => {
+        const top = r.standings[0]?.name;
+        const lastRound = r.rounds[r.rounds.length - 1];
+        const decided = r.rounds.flatMap((x) => x.matches).filter((m) => m.winner).length;
+        return (
+          <Card
+            key={`${r.eventKey}-${r.label}`}
+            onPress={() => router.push({ pathname: '/competition/[id]', params: { id: `competition:${r.eventKey}` } })}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T v="title" style={{ flex: 1 }} numberOfLines={1}>
+                {resultTitle(r)}
+              </T>
+              <Badge label={r.final ? 'Final' : 'Live'} color={r.final ? c.success : c.warning} />
+            </Row>
+            <T v="caption" dim>
+              {top ? `🥇 ${top}` : lastRound ? `${lastRound.name} · ${decided} match${decided === 1 ? '' : 'es'} decided` : 'Updated'} · {istTime(r.updatedAt)}
+            </T>
+          </Card>
+        );
+      })}
+    </>
   );
 }
 

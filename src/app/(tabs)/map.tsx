@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampusMap } from '@/components/map/CampusMap';
@@ -20,6 +20,7 @@ export default function MapScreen() {
   const [layers, setLayers] = useState<Set<string>>(new Set(['venue', 'eatery', 'essential']));
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState<Poi | null>(null);
+  const [fitKey, setFitKey] = useState(0);
 
   // Deep-link params (Navigate button, Food tile): apply once per new value, during render.
   const paramKey = `${params.focus ?? ''}|${params.layer ?? ''}`;
@@ -49,18 +50,43 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <CampusMap pois={visible} selected={selected} onSelect={setSelected} />
+      <CampusMap
+        pois={visible}
+        selected={selected}
+        onSelect={setSelected}
+        onDeselect={() => setSelected(null)}
+        fitKey={fitKey}
+        insets={{ top: insets.top + 130, bottom: selected ? SHEET_BOTTOM + 260 : insets.bottom + 110 }}
+      />
 
       <View style={[styles.top, { paddingTop: insets.top + space.sm }]} pointerEvents="box-none">
-        <Row style={[styles.search, { backgroundColor: c.surface, borderColor: c.border }]}>
-          <Icon name="search" size={18} color={c.textMute} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder='Search "L7", "Hall 12", "Chai"'
-            placeholderTextColor={c.textMute}
-            style={{ flex: 1, color: c.text, fontFamily: font.body, fontSize: 15, minHeight: 46 }}
-          />
+        <Row>
+          <Row style={[styles.search, { flex: 1, backgroundColor: c.surface, borderColor: c.border }]}>
+            <Icon name="search" size={18} color={c.textMute} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder='Search "L7", "Hall 12", "Chai"'
+              placeholderTextColor={c.textMute}
+              accessibilityLabel="Search places"
+              style={{ flex: 1, minWidth: 0, color: c.text, fontFamily: font.body, fontSize: 15, minHeight: 46 }}
+            />
+            {q !== '' && (
+              <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Clear search">
+                <Icon name="close-circle" size={18} color={c.textMute} />
+              </Pressable>
+            )}
+          </Row>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Show whole campus"
+            onPress={() => {
+              setSelected(null);
+              setFitKey((k) => k + 1);
+            }}
+            style={[styles.round, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Icon name="scan-outline" size={20} color={c.text} />
+          </Pressable>
         </Row>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
           {LAYERS.map((l) => (
@@ -76,18 +102,21 @@ export default function MapScreen() {
                 </T>
               )}
               {visible.map((p) => (
-                <Row key={p.id} style={{ paddingVertical: space.sm, paddingHorizontal: space.sm }}>
-                  <Icon name={POI_ICON[p.type]} size={16} color={c.textDim} />
-                  <T
-                    v="body"
-                    style={{ flex: 1 }}
-                    onPress={() => {
-                      setSelected(p);
-                      setQ('');
-                    }}>
-                    {p.name}
-                  </T>
-                </Row>
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setSelected(p);
+                    setQ('');
+                  }}
+                  style={({ pressed }) => [{ borderRadius: radius.sm }, pressed && { backgroundColor: c.surfaceHi }]}>
+                  <Row style={{ paddingVertical: space.md, paddingHorizontal: space.sm }}>
+                    <Icon name={POI_ICON[p.type]} size={16} color={c.textDim} />
+                    <T v="body" style={{ flex: 1 }}>
+                      {p.name}
+                    </T>
+                  </Row>
+                </Pressable>
               ))}
             </ScrollView>
           </Card>
@@ -95,13 +124,16 @@ export default function MapScreen() {
       </View>
 
       {selected && (
-        <View style={[styles.sheet, { bottom: insets.bottom + 92 }]}>
+        <View style={[styles.sheet, { bottom: insets.bottom + SHEET_BOTTOM }]}>
           <PoiSheet poi={selected} onClose={() => setSelected(null)} />
         </View>
       )}
     </View>
   );
 }
+
+// Above the tab bar AND the floating Pass button.
+const SHEET_BOTTOM = 156;
 
 const CROWD: Record<Crowd, { label: string; key: 'success' | 'warning' | 'danger' }> = {
   green: { label: 'Free', key: 'success' },
@@ -162,5 +194,6 @@ function PoiSheet({ poi, onClose }: { poi: Poi; onClose: () => void }) {
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: space.lg, right: space.lg, gap: space.sm },
   search: { borderRadius: radius.md, paddingHorizontal: space.md, borderWidth: 1 },
+  round: { width: 48, height: 48, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: space.lg, right: space.lg, maxWidth: 560, alignSelf: 'center' },
 });

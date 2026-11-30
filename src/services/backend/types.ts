@@ -10,6 +10,7 @@ import type {
   PassLookup,
   Payment,
   Registration,
+  ResultDoc,
   SlotLive,
   Team,
   UserProfile,
@@ -68,4 +69,14 @@ export interface Backend {
   checkin(tkId: string, gate: string): Promise<CheckinResult>;
   getStats(): Promise<AdminStats>;
   watchAudit(cb: (a: AuditEntry[]) => void): Unsub;
+
+  // ── results / roles / pass ──
+  /** All result docs (small collection: one per competition/class). */
+  watchResults(cb: (r: Record<string, ResultDoc>) => void): Unsub;
+  /** `notify` pushes "results updated" to that event's topic. */
+  saveResult(id: string, r: Omit<ResultDoc, 'updatedAt'>, notify: boolean): Promise<void>;
+  /** Superadmin only (callable setRole). */
+  setRole(email: string, role: 'admin' | 'volunteer' | null): Promise<void>;
+  /** Signed QR payload for the signed-in user's pass (callable issuePassToken). */
+  issuePassToken(): Promise<{ qr: string; verified: boolean }>;
 }

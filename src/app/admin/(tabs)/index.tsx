@@ -20,6 +20,7 @@ export default function AdminHome() {
 
 function AdminLive() {
   const { c } = useTheme();
+  const superadmin = useSession((s) => s.user?.role === 'superadmin');
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -63,6 +64,8 @@ function AdminLive() {
 
       <EmergencyControl />
 
+      {superadmin && <TeamRoles />}
+
       <SectionHeader title="Audit log" />
       {audit.length === 0 ? (
         <T v="caption" mute>
@@ -94,6 +97,71 @@ function Stat({ label, value }: { label: string; value?: number }) {
         {label}
       </T>
       <T v="h1">{value === undefined ? '—' : value.toLocaleString('en-IN')}</T>
+    </Card>
+  );
+}
+
+/** Superadmin: grant/revoke organiser roles by Google account email (callable setRole). */
+function TeamRoles() {
+  const { c } = useTheme();
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+
+  async function apply(role: 'admin' | 'volunteer' | null) {
+    const e = email.trim().toLowerCase();
+    const what = role ? `make ${e} a ${role}` : `remove all organiser roles from ${e}`;
+    if (!(await confirm('Change role?', `This will ${what}. They must sign out and in again.`, 'Apply', !role))) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await backend.setRole(e, role);
+      setMsg({ ok: true, text: `Done: ${what}.` });
+      setEmail('');
+    } catch (err) {
+      setMsg({ ok: false, text: friendlyError(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <T v="title">Team & roles</T>
+      <T v="caption" dim>
+        Volunteers can only scan passes and set food crowd levels. Admins can do everything except roles.
+      </T>
+      <TextInput
+        value={email}
+        onChangeText={setEmail}
+        placeholder="their.google.account@gmail.com"
+        placeholderTextColor={c.textMute}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        accessibilityLabel="Organiser email"
+        style={{
+          color: c.text,
+          fontFamily: font.body,
+          fontSize: 15,
+          minHeight: 46,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: c.border,
+          backgroundColor: c.surfaceHi,
+          paddingHorizontal: space.md,
+        }}
+      />
+      <Row gap={space.sm}>
+        <Button label="Volunteer" kind="secondary" disabled={!valid} loading={busy} onPress={() => apply('volunteer')} style={{ flex: 1 }} />
+        <Button label="Admin" kind="danger" disabled={!valid} loading={busy} onPress={() => apply('admin')} style={{ flex: 1 }} />
+      </Row>
+      <Button label="Remove role" kind="ghost" disabled={!valid} onPress={() => apply(null)} />
+      {msg && (
+        <T v="caption" color={msg.ok ? c.success : c.danger}>
+          {msg.text}
+        </T>
+      )}
     </Card>
   );
 }

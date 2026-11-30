@@ -10,6 +10,7 @@ import type {
   AuditEntry,
   AuthUser,
   PassLookup,
+  ResultDoc,
   StaffRole,
   Crowd,
   NewProfileInput,
@@ -75,6 +76,41 @@ const db = {
   } as Record<string, SlotLive>,
   crowd: { 'food-sac': 'red', 'food-canteen': 'green', 'food-stalls': 'yellow' } as Record<string, Crowd>,
   config: { emergencyBanner: null, features: { quest: false, wrapped: false } } as AppConfig,
+  roles: new Map<string, 'admin' | 'volunteer'>(),
+  results: {
+    'robowars-15kg': {
+      eventKey: 'robowars',
+      label: '15 kg',
+      standings: [],
+      rounds: [
+        {
+          name: 'Prelims',
+          matches: [
+            { id: 'p1', a: 'Iron Kanpur', b: 'Bolt Brigade', winner: 'a', score: 'KO 1:42' },
+            { id: 'p2', a: 'Torque Titans', b: 'Mech Mayhem', winner: 'b', score: 'Judges 2–1' },
+            { id: 'p3', a: 'Spark Plug', b: 'Shredder', winner: 'b', score: 'KO 0:58' },
+            { id: 'p4', a: 'Hammerhead', b: 'Gear Grinders' },
+          ],
+        },
+        { name: 'Semifinals', matches: [{ id: 's1', a: 'Iron Kanpur', b: 'Mech Mayhem' }, { id: 's2', a: 'Shredder', b: 'TBD' }] },
+      ],
+      final: false,
+      updatedAt: now() - 15 * 60_000,
+    },
+    codecraft: {
+      eventKey: 'codecraft',
+      label: 'Onsite round 1',
+      standings: [
+        { rank: 1, name: 'segfault_slayer', score: '7 / 8' },
+        { rank: 2, name: 'dp_on_trees', score: '6 / 8' },
+        { rank: 3, name: 'off_by_one', score: '6 / 8' },
+        { rank: 4, name: 'kanpur_coder', score: '5 / 8' },
+      ],
+      rounds: [],
+      final: true,
+      updatedAt: now() - 3600_000,
+    },
+  } as Record<string, ResultDoc>,
   audit: [] as AuditEntry[],
   checkins: new Set<string>(),
   // Fake participants for the scanner (derived passIndex in production).
@@ -261,4 +297,32 @@ export const demo: Backend = {
     };
   },
   watchAudit: (cb) => watch(() => db.audit.slice(0, 50), cb),
+
+  watchResults: (cb) => watch(() => db.results, cb),
+  async saveResult(id, r, notify) {
+    requireRole('admin');
+    await delay(250);
+    db.results = { ...db.results, [id]: { ...r, updatedAt: now() } };
+    audit(`results ${r.final ? 'final' : 'update'}${notify ? ' + push' : ''}`, id);
+    emit();
+  },
+  async setRole(email, role) {
+    requireRole('superadmin');
+    await delay();
+    const e = email.trim().toLowerCase();
+    if (role) db.roles.set(e, role);
+    else db.roles.delete(e);
+    audit(`role → ${role ?? 'none'}`, e);
+    emit();
+  },
+  async issuePassToken() {
+    const u = db.user;
+    const p = u && db.profiles.get(u.uid);
+    if (!u || !p) throw err('unauthenticated');
+    // Demo: unsigned. Production signs with PASS_SECRET (functions/app.js).
+    return { qr: `TK27|${p.tkId}|${u.uid}|demo-unsigned`, verified: db.payments.get(u.uid)?.status === 'verified' };
+  },
 };
+
+/** Demo-only: role list for the superadmin Team screen. */
+export const demoRoles = () => [...db.roles.entries()];

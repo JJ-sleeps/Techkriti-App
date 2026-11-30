@@ -8,6 +8,7 @@ const ADMIN_ICONS: TabIcons = {
   index: ['pulse-outline', 'pulse', 'Live'],
   announce: ['megaphone-outline', 'megaphone', 'Announce'],
   schedule: ['time-outline', 'time', 'Schedule'],
+  results: ['podium-outline', 'podium', 'Results'],
   crowd: ['fast-food-outline', 'fast-food', 'Food'],
   scan: ['scan-outline', 'scan', 'Scan'],
 };
@@ -26,6 +27,7 @@ export default function AdminTabs() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="announce" />
       <Tabs.Screen name="schedule" />
+      <Tabs.Screen name="results" />
       <Tabs.Screen name="crowd" />
       <Tabs.Screen name="scan" />
     </Tabs>

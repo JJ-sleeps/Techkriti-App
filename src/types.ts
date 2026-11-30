@@ -106,7 +106,19 @@ export type CheckinResult = { status: 'ok' | 'duplicate' | 'queued'; pass: PassL
 
 export type AdminStats = { users: number; registrations: number; verifiedPasses: number; checkinsToday: number };
 
-export type AuditEntry = { id: string; who: string; action: string; target: string; at: number };
+/** `results/{eventKey}` — leaderboard and/or knockout matches, entered by admins. */
+export type Match = { id: string; a: string; b: string; winner?: 'a' | 'b'; score?: string };
+export type ResultDoc = {
+  eventKey: string;
+  /** e.g. "15 kg" for Robowars classes */
+  label?: string;
+  standings: { rank: number; name: string; score?: string }[];
+  rounds: { name: string; matches: Match[] }[];
+  final: boolean;
+  updatedAt: number;
+};
+
+export type AuditEntry ={ id: string; who: string; action: string; target: string; at: number };
 
 export type UserProfile = {
   uid: string;

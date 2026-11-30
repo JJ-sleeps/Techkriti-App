@@ -44,6 +44,7 @@ import type {
   PassLookup,
   Payment,
   Registration,
+  ResultDoc,
   SlotLive,
   StaffRole,
   Team,
@@ -307,6 +308,36 @@ export const firebaseBackend: Backend = {
     onSnapshot(query(collection(db, COL.auditLog), orderBy('at', 'desc'), limit(50)), (s) =>
       cb(s.docs.map((d) => ({ ...(d.data() as AuditEntry), id: d.id, at: ms(d.data().at) }))),
     ),
+
+  watchResults: (cb) =>
+    onSnapshot(collection(db, COL.results), (s) => {
+      const out: Record<string, ResultDoc> = {};
+      s.docs.forEach((d) => (out[d.id] = { ...(d.data() as ResultDoc), updatedAt: ms(d.data().updatedAt) }));
+      cb(out);
+    }),
+
+  async saveResult(id, r, notify) {
+    const b = writeBatch(db);
+    b.set(doc(db, COL.results, id), { ...JSON.parse(JSON.stringify(r)), updatedAt: serverTimestamp() });
+    auditInBatch(b, `results ${r.final ? 'final' : 'update'}${notify ? ' + push' : ''}`, id);
+    await b.commit();
+    if (notify) {
+      await httpsCallable(fns, 'sendPush')({
+        topic: `event_${r.eventKey}`,
+        title: r.final ? 'Final results are out' : 'Results updated',
+        body: `${r.label ? r.label + ': ' : ''}tap to see the standings.`,
+      });
+    }
+  },
+
+  async setRole(email, role) {
+    await httpsCallable(fns, 'setRole')({ email, role });
+  },
+
+  async issuePassToken() {
+    const { data } = await httpsCallable<unknown, { qr: string; verified: boolean }>(fns, 'issuePassToken')({});
+    return data;
+  },
 };
 
 type Batch = ReturnType<typeof writeBatch>;

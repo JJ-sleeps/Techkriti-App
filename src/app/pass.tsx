@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, Icon, Row, T } from '@/components/ui';
 import { FEST_DAYS } from '@/lib/clock';
+import { backend } from '@/services/backend';
 import { passVerified, useSession } from '@/store/session';
 import { gradient, radius, space, useTheme } from '@/theme';
 
@@ -20,9 +21,10 @@ export default function Pass() {
   const verified = useSession(passVerified);
 
   useMaxBrightness();
+  const signed = useSignedQr(profile?.uid);
 
-  // TODO(Day 6): append the HMAC token from `issuePassToken` (docs/PLAN.md Rev 2 §3).
-  const qrValue = profile ? `TK27|${profile.tkId}|${profile.uid}` : '';
+  // Signed (HMAC from issuePassToken) when we've fetched it once; unsigned fallback still scans via ID lookup.
+  const qrValue = signed ?? (profile ? `TK27|${profile.tkId}|${profile.uid}` : '');
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingBottom: insets.bottom + space.lg }}>
@@ -76,6 +78,22 @@ export default function Pass() {
       </T>
     </View>
   );
+}
+
+/** Fetch the signed QR once online and cache it (persisted) so the pass works offline. */
+function useSignedQr(uid?: string) {
+  const cached = useSession((s) => s.passQr);
+  const hit = cached && cached.uid === uid ? cached.qr : null;
+  useEffect(() => {
+    if (!uid || hit) return;
+    backend
+      .issuePassToken()
+      .then(({ qr }) => useSession.setState({ passQr: { uid, qr } }))
+      .catch(() => {
+        // offline or function not deployed yet → unsigned QR still works with the ID lookup
+      });
+  }, [uid, hit]);
+  return hit;
 }
 
 function useMaxBrightness() {

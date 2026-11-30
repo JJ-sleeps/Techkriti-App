@@ -4,7 +4,17 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { backend } from '@/services/backend';
-import type { Announcement, AppConfig, AuthUser, Crowd, Payment, Registration, SlotLive, UserProfile } from '@/types';
+import type {
+  Announcement,
+  AppConfig,
+  AuthUser,
+  Crowd,
+  Payment,
+  Registration,
+  ResultDoc,
+  SlotLive,
+  UserProfile,
+} from '@/types';
 
 type Session = {
   authReady: boolean;
@@ -17,6 +27,9 @@ type Session = {
   live: Record<string, SlotLive>;
   crowd: Record<string, Crowd>;
   config: AppConfig;
+  results: Record<string, ResultDoc>;
+  /** Signed pass QR (cached so the pass works offline). */
+  passQr: { uid: string; qr: string } | null;
 };
 
 // Persisted so a cold start with no network still shows the last known state.
@@ -33,6 +46,8 @@ export const useSession = create<Session>()(
         live: {},
         crowd: {},
         config: { features: {} },
+        results: {},
+        passQr: null,
       }) as Session,
     {
       name: 'tk27-session',
@@ -63,6 +78,7 @@ export function useBackendSync() {
       backend.watchScheduleLive((live) => set({ live })),
       backend.watchCrowd((crowd) => set({ crowd })),
       backend.watchConfig((config) => set({ config })),
+      backend.watchResults((results) => set({ results })),
     ];
     return () => subs.forEach((u) => u());
   }, []);

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResultsView } from '@/components/ResultsView';
 import { SlotRow } from '@/components/SlotRow';
 import { Badge, Button, Card, Chip, Empty, Icon, Row, SectionHeader, T } from '@/components/ui';
 import { catalogFor, useLiveSlots } from '@/data';
@@ -63,6 +64,8 @@ export default function CompetitionDetail() {
           <Button label="Problem statement (PDF)" icon="document-text-outline" kind="secondary" onPress={() => WebBrowser.openBrowserAsync(item.psUrl!)} />
         )}
 
+        <CompetitionResults eventKey={item.key} />
+
         {rounds.length > 0 && (
           <>
             <SectionHeader title="Rounds" />
@@ -105,6 +108,22 @@ export default function CompetitionDetail() {
         )}
       </View>
     </ScrollView>
+  );
+}
+
+function CompetitionResults({ eventKey }: { eventKey: string }) {
+  const all = useSession((s) => s.results);
+  const mine = Object.values(all)
+    .filter((r) => r.eventKey === eventKey)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  if (mine.length === 0) return null;
+  return (
+    <>
+      <SectionHeader title="Results" />
+      {mine.map((r) => (
+        <ResultsView key={`${r.eventKey}-${r.label}`} r={r} />
+      ))}
+    </>
   );
 }
 
